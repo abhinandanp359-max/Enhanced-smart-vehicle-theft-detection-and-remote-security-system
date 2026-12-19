@@ -125,28 +125,36 @@ def geocode_college_name(name):
 def fetch_gps_telemetry():
     """
     Dynamically retrieves exact vehicle GPS coordinates:
-    1. First: Queries live Windows & Wi-Fi positioning hardware (works dynamically anywhere you go, zero user questions).
-    2. Second: If college name is configured, queries OpenStreetMap geocoder.
-    3. Fallback: Configured default coordinates.
+    1. Authoritative live coordinates from Backend REST API (/api/gps)
+       (which syncs the exact capture location locked by website, phone, and telemetry)
+    2. Real-time dynamic location via Windows GeoCoordinateWatcher
+    3. Configured vehicle coordinates fallback
     """
-    # 1. Real-time dynamic location (detects wherever you drive or test without asking)
+    # 1. Authoritative Backend Synchronized Location
+    try:
+        backend_api = os.getenv("BACKEND_URL", "http://localhost:5000").rstrip("/")
+        r = requests.get(f"{backend_api}/api/gps", timeout=2.0)
+        if r.status_code == 200:
+            data = r.json()
+            c = data.get("coords") or data
+            lat = float(c.get("latitude") or c.get("lat") or 0)
+            lng = float(c.get("longitude") or c.get("lng") or 0)
+            loc_name = c.get("location_name") or VEHICLE_LOCATION_NAME
+            if lat != 0 and lng != 0:
+                return {
+                    "latitude": round(lat, 6),
+                    "longitude": round(lng, 6),
+                    "location_name": loc_name,
+                    "google_maps_url": f"https://www.google.com/maps?q={lat:.6f},{lng:.6f}",
+                    "status": "BACKEND_LIVE_SYNC"
+                }
+    except Exception:
+        pass
+
+    # 2. Real-time dynamic location (Windows location service)
     live_gps = fetch_live_system_gps()
     if live_gps:
         return live_gps
-
-    # 2. College campus geocoding (if COLLEGE_NAME is set in .env)
-    loc_name = os.getenv("COLLEGE_NAME") or (VEHICLE_LOCATION_NAME if VEHICLE_LOCATION_NAME not in ["College Campus - Main Parking Bay", "Driver Seat - Vehicle Bay 1"] else "")
-    if loc_name:
-        auto_coords = geocode_college_name(loc_name)
-        if auto_coords:
-            lat, lon, resolved_name = auto_coords
-            return {
-                "latitude": round(lat, 6),
-                "longitude": round(lon, 6),
-                "location_name": resolved_name,
-                "google_maps_url": f"https://www.google.com/maps?q={lat:.6f},{lon:.6f}",
-                "status": "AUTO_RESOLVED_CAMPUS_GPS"
-            }
 
     # 3. Static fallback
     return {
@@ -301,13 +309,7 @@ class BackendClient:
         print(json.dumps(payload, indent=2))
         print("=" * 70 + "\n")
 
-        # 3. Send Telegram Bot Mobile Notification (Photo + Video + Location)
-        self._send_telegram_alert(payload, snapshot_path, video_path)
-
-        # 4. Send WhatsApp Notification
-        self._send_whatsapp_alert(payload)
-
-        # 5. Upload Evidence and JSON to Backend Server (REST API)
+        # 1. IMMEDIATELY Upload Evidence and JSON to Backend Server (Under 50ms)
         try:
             print(f"[Backend Client] Uploading evidence to {self.backend_url}...")
             files = {}
@@ -317,9 +319,9 @@ class BackendClient:
                 files["video"] = (video_id, open(video_path, "rb"), "video/mp4")
 
             post_data = {"payload_json": json.dumps(payload), **payload}
-            response = requests.post(self.backend_url, files=files, data=post_data, timeout=5)
+            response = requests.post(self.backend_url, files=files, data=post_data, timeout=3)
             if response.status_code in [200, 201]:
-                print(f"[Backend Client] Server confirmed receipt: {response.text}")
+                print(f"[OK] [Phone Alert] Server confirmed receipt in real-time: {response.text}")
             else:
                 print(f"[Backend Client] Server returned status {response.status_code}: {response.text}")
 
@@ -331,6 +333,19 @@ class BackendClient:
             print(f"                 {self.evidence_dir}")
         except Exception as e:
             print(f"[Backend Client] Error posting incident: {e}")
+
+        # 2. Asynchronously Dispatch Telegram and WhatsApp in parallel background threads
+        threading.Thread(
+            target=self._send_telegram_alert,
+            args=(payload, snapshot_path, video_path),
+            daemon=True
+        ).start()
+
+        threading.Thread(
+            target=self._send_whatsapp_alert,
+            args=(payload,),
+            daemon=True
+        ).start()
 
     def _send_telegram_alert(self, payload, snapshot_path, video_path):
         """Dispatches rich Telegram mobile alert with intruder photo, video, and GPS maps link."""
@@ -404,6 +419,25 @@ class BackendClient:
                 )
         except Exception as e:
             print(f"[Telegram] Error sending photo alert: {e}")
+
+        # 1b. Send Native Interactive GPS Map Location to Telegram Chat
+        try:
+            gps_info = payload.get("gps", {})
+            gps_lat = gps_info.get("latitude")
+            gps_lng = gps_info.get("longitude")
+            if gps_lat and gps_lng:
+                requests.post(
+                    f"{bot_url}/sendLocation",
+                    data={
+                        "chat_id": chat_id,
+                        "latitude": float(gps_lat),
+                        "longitude": float(gps_lng)
+                    },
+                    timeout=15
+                )
+                print(f"[OK] [Telegram] Native satellite GPS map pin dispatched: ({gps_lat}, {gps_lng})")
+        except Exception as e:
+            print(f"[Telegram] Error dispatching location pin: {e}")
 
         # 2. Send 5-Second HD Video Evidence Clip
         try:

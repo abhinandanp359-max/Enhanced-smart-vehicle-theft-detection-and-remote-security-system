@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biometric Face Enrollment &amp; Threat Detection Studio - VehicleGuard AI</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .studio-mode-tabs {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .studio-tab-btn {
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .studio-tab-btn.active {
+      background: rgba(0, 240, 255, 0.15);
+      border-color: var(--cyan-glow);
+      color: var(--cyan-glow);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.3);
+    }
+    .hud-scanner-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020408;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #studioVideo, #studioCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    #studioCanvas {
+      pointer-events: none;
+      z-index: 5;
+    }
+    .match-indicator-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .match-indicator-badge.auth {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+    }
+    .match-indicator-badge.threat {
+      background: rgba(255, 51, 102, 0.25);
+      border: 1px solid var(--crimson);
+      color: var(--crimson);
+      animation: pulse-glow 1s infinite alternate;
+    }
+    .match-indicator-badge.idle {
+      background: rgba(148, 163, 184, 0.2);
+      border: 1px solid var(--text-dim);
+      color: var(--text-muted);
+    }
+  </style>
+  <script>
+    // Redirect directly to unified Dealer Fleet & Biometric Studio
+    window.location.replace('/dealer-dashboard.html');
+  </script>
+</head>
+<body>
+
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Navigation -->
+  <nav class="site-nav">
+    <div class="nav-container">
+      <a href="/index.html" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="11" r="3"></circle>
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">VEHICLEGUARD AI</span>
+          <span class="brand-subtitle">BIOMETRIC OPTICAL STUDIO</span>
+        </div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="/index.html" class="nav-link">Home</a></li>
+        <li><a href="/dealer-dashboard.html" class="nav-link">Dealer Fleet &amp; Registration</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="/dealer-dashboard.html" class="btn-cta-nav">Dealer Portal</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="page-header">
+    <span class="section-kicker">Biometric Security &amp; Occupant Verification</span>
+    <h1 class="page-title">Authorized Driver Enrollment &amp; Threat Detection Studio</h1>
+    <p class="page-subtitle">
+      Capture authorized owner and driver facial landmarks using your camera, enroll 128-D SFace cosine embeddings, 
+      and test real-time intrusion deterrence before deployment.
+    </p>
+
+    <!-- Studio Mode Switcher Tabs -->
+    <div class="studio-mode-tabs" style="margin-top:24px;">
+      <button class="studio-tab-btn active" id="tabEnrollMode">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="7" r="4"></circle>
+          <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path>
+        </svg>
+        1. Capture &amp; Enroll Authorized Driver
+      </button>
+      <button class="studio-tab-btn" id="tabDetectMode">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+        2. Live Detection &amp; Intrusion Simulator
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Studio Grid -->
+  <main class="section-container" style="padding: 0 24px 80px;">
+    <div class="studio-layout">
+      
+      <!-- Left: Camera Viewfinder with HUD Targeting Reticle -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span class="deck-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            Biometric Optical Viewfinder
+          </span>
+          <span class="deck-badge" id="hudEngineBadge">YuNet 5-Point Mesh</span>
+        </div>
+
+        <div class="hud-scanner-box">
+          <!-- Dynamic Status Badge -->
+          <div class="match-indicator-badge idle" id="studioMatchBadge">
+            <span class="pulse-dot"></span>
+            <span id="studioBadgeText">WEBCAM STANDBY</span>
+          </div>
+
+          <!-- Video Element (Hidden until started) -->
+          <video id="studioVideo" playsinline autoplay muted style="display:none;"></video>
+          <canvas id="studioCanvas"></canvas>
+
+          <!-- Standby Placeholder -->
+          <div id="studioPlaceholder" style="text-align:center; padding:20px; z-index:3;">
+            <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:var(--cyan-glow); margin-bottom:12px;">
+              <circle cx="12" cy="7" r="4"></circle>
+              <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path>
+            </svg>
+            <h4 style="color:#fff; margin-bottom:6px;">Camera Idle</h4>
+            <p style="color:var(--text-muted); font-size:0.84rem; max-width:320px; margin:0 auto 16px;">
+              Click below to grant camera access and initialize live YuNet biometric landmark tracking.
+            </p>
+            <button class="btn-primary" id="btnStartStudioCam" style="padding:10px 22px; font-size:0.85rem;">
+              📷 Start Camera Stream
+            </button>
+          </div>
+        </div>
+
+        <!-- Camera Control Action Bar -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:8px;">
+          <div style="display:flex; gap:8px;">
+            <button class="btn-secondary" id="btnToggleCamPower" style="padding:8px 14px; font-size:0.78rem;">
+              Pause Camera
+            </button>
+            <button class="btn-secondary" id="btnFlipPose" style="padding:8px 14px; font-size:0.78rem;">
+              Next Guided Pose &rarr;
+            </button>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-dim); font-family:var(--font-mono);">
+            COSINE THRESHOLD: <strong style="color:var(--cyan-glow);">0.650</strong> &bull; L2: <strong style="color:var(--cyan-glow);">1.128</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Enrollment Form OR Threat Simulator -->
+      <div class="deck-card" id="enrollmentFormPanel">
+        <div class="deck-header">
+          <span class="deck-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 14 14"></polyline>
+            </svg>
+            Multi-Pose Enrollment Guide
+          </span>
+          <span class="deck-badge" id="poseStepBadge">POSE 1 OF 6</span>
+        </div>
+
+        <!-- Guided Pose Checklist -->
+        <div class="pose-checklist">
+          <div class="pose-item active" id="pose0">
+            <span><strong>1. Look Straight:</strong> Face camera directly, eyes level</span>
+            <span style="color:#00f0ff;">[ACTIVE]</span>
+          </div>
+          <div class="pose-item" id="pose1">
+            <span><strong>2. Turn Left:</strong> Turn head ~30° to your left</span>
+            <span style="color:#64748b;">Pending</span>
+          </div>
+          <div class="pose-item" id="pose2">
+            <span><strong>3. Turn Right:</strong> Turn head ~30° to your right</span>
+            <span style="color:#64748b;">Pending</span>
+          </div>
+          <div class="pose-item" id="pose3">
+            <span><strong>4. Tilt Up:</strong> Chin up, look slightly upward</span>
+            <span style="color:#64748b;">Pending</span>
+          </div>
+          <div class="pose-item" id="pose4">
+            <span><strong>5. Tilt Down:</strong> Chin down, look downward</span>
+            <span style="color:#64748b;">Pending</span>
+          </div>
+          <div class="pose-item" id="pose5">
+            <span><strong>6. Natural Smile:</strong> Face front with natural smile</span>
+            <span style="color:#64748b;">Pending</span>
+          </div>
+        </div>
+
+        <!-- Enrollment Form -->
+        <form id="enrollDriverForm" style="margin-top:20px; border-top:1px solid rgba(255,255,255,0.06); padding-top:16px;">
+          <div class="form-group">
+            <label class="form-label">Driver Full Name</label>
+            <input type="text" id="driverName" class="form-input" placeholder="e.g. Abhinav (Owner)" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Authorized Role</label>
+            <select id="driverRole" class="form-input" style="background:#0f172a; color:#fff;">
+              <option value="Primary Owner">Primary Vehicle Owner (Full Permissions)</option>
+              <option value="Family Driver">Family Member (Ignition &amp; Drive)</option>
+              <option value="Commercial Fleet Driver">Commercial Fleet Driver (Restricted Geofence)</option>
+              <option value="Valet Mode">Valet Access (Temporary 2-Hour Window)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Emergency Phone / Telegram ID</label>
+            <input type="text" id="driverPhone" class="form-input" placeholder="+91 98765 43210 or @TelegramHandle">
+          </div>
+
+          <!-- Captured Photo Thumbnail Preview -->
+          <div id="capturedPreviewWrap" style="display:none; margin-bottom:14px; align-items:center; gap:12px; background:rgba(0,240,255,0.06); padding:10px; border-radius:8px; border:1px solid rgba(0,240,255,0.2);">
+            <img id="capturedThumb" alt="Face Snapshot" style="width:54px; height:54px; border-radius:50%; object-fit:cover; border:2px solid #00f0ff;">
+            <div>
+              <div style="font-size:0.82rem; font-weight:700; color:#fff;">Biometric Face Frame Captured!</div>
+              <div style="font-size:0.72rem; color:var(--emerald);">5 Facial Landmarks Extracted &bull; Ready to Save</div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary" id="btnSnapAndEnroll" style="width:100%; justify-content:center; padding:12px;">
+            📸 Capture &amp; Register Authorized Driver
+          </button>
+        </form>
+      </div>
+
+      <!-- Right Panel B: Intrusion Threat Simulator (Hidden by default) -->
+      <div class="deck-card" id="detectionSimPanel" style="display:none;">
+        <div class="deck-header">
+          <span class="deck-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Intrusion Deterrence Simulator
+          </span>
+          <span class="deck-badge" style="color:#ff3366;">THEFT STATE MACHINE</span>
+        </div>
+
+        <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.6;">
+          Test live occupant verification against enrolled drivers. Watch the 3.0s temporal accumulator 
+          prevent false alarms before actuating the 110dB hardware siren.
+        </p>
+
+        <div style="display:flex; flex-direction:column; gap:14px; margin:20px 0;">
+          <div class="metric-tile" style="padding:14px;">
+            <div class="metric-label">Simulated Live Occupant</div>
+            <div class="metric-value" id="simOccupantType" style="color:#10b981;">Authorized Driver (Owner)</div>
+          </div>
+
+          <div class="metric-tile" style="padding:14px;">
+            <div class="metric-label">Cosine Similarity Distance</div>
+            <div class="metric-value cyan" id="simMatchScore">0.962 (HIGH CONFIDENCE)</div>
+          </div>
+
+          <div class="metric-tile" style="padding:14px;">
+            <div class="metric-label">Intrusion Accumulator (3.0s Threshold)</div>
+            <div class="metric-value" id="simTimerVal" style="color:var(--text-dim);">0.0s / 3.0s</div>
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.06); border-radius:3px; margin-top:8px; overflow:hidden;">
+              <div id="simTimerBar" style="width:0%; height:100%; background:#ff3366; transition:width 0.2s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px;">
+          <button class="btn-primary" id="btnTestAuthorized" style="flex:1; justify-content:center; font-size:0.8rem; background:#10b981; border:none; box-shadow:0 0 15px rgba(16,185,129,0.4);">
+            ✓ Simulate Owner (Pass)
+          </button>
+          <button class="btn-primary" id="btnTestIntruder" style="flex:1; justify-content:center; font-size:0.8rem; background:#ff3366; border:none; box-shadow:0 0 15px rgba(255,51,102,0.4);">
+            🚨 Simulate Intruder (Theft)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enrolled Drivers Management Registry -->
+    <div class="deck-card" style="margin-top:28px;">
+      <div class="deck-header">
+        <span class="deck-title">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Registered Authorized Drivers &amp; Biometric Registry
+        </span>
+        <span class="deck-badge" id="registeredDriversCount">Loading...</span>
+      </div>
+
+      <div class="drivers-grid" id="driversGrid">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 VehicleGuard AI - Biometric Studio</span>
+        <span>YUNET + SFACE ONNX EMBEDDINGS</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
+  <script>
+    // Studio Script
+    let videoStream = null;
+    let currentPoseIdx = 0;
+    let latestCapturedBase64 = null;
+    let isDetectionMode = false;
+    let simulatedIntrusionTimer = null;
+    let accumulatorSeconds = 0.0;
+
+    const poses = [
+      { id: 'pose0', name: 'Look Straight' },
+      { id: 'pose1', name: 'Turn Left' },
+      { id: 'pose2', name: 'Turn Right' },
+      { id: 'pose3', name: 'Tilt Up' },
+      { id: 'pose4', name: 'Tilt Down' },
+      { id: 'pose5', name: 'Natural Smile' },
+    ];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadRegisteredDrivers();
+      initStudioCam();
+      initStudioEvents();
+    });
+
+    // 1. WebRTC Camera Initialization
+    async function initStudioCam() {
+      const btnStart = document.getElementById('btnStartStudioCam');
+      if (btnStart) {
+        btnStart.addEventListener('click', startWebcam);
+      }
+    }
+
+    async function startWebcam() {
+      const video = document.getElementById('studioVideo');
+      const placeholder = document.getElementById('studioPlaceholder');
+      const badge = document.getElementById('studioMatchBadge');
+      const badgeText = document.getElementById('studioBadgeText');
+
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 360, facingMode: 'user' }
+        });
+        video.srcObject = videoStream;
+        video.style.display = 'block';
+        placeholder.style.display = 'none';
+
+        badge.className = 'match-indicator-badge auth';
+        badgeText.textContent = 'OPTICAL SENSOR ACTIVE';
+
+        renderHUDAnimation();
+      } catch (err) {
+        alert('Webcam permission denied or unavailable: ' + err.message);
+      }
+    }
+
+    // 2. HUD Canvas Animation
+    function renderHUDAnimation() {
+      const canvas = document.getElementById('studioCanvas');
+      const ctx = canvas.getContext('2d');
+      const video = document.getElementById('studioVideo');
+
+      function draw() {
+        if (!videoStream) return;
+        canvas.width = canvas.parentElement.clientWidth;
+        canvas.height = canvas.parentElement.clientHeight;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const boxSize = Math.min(canvas.width, canvas.height) * 0.48;
+
+        const boxX = cx - boxSize / 2;
+        const boxY = cy - boxSize / 2;
+
+        const color = isDetectionMode 
+          ? (accumulatorSeconds > 0 ? '#ff3366' : '#10b981')
+          : '#00f0ff';
+
+        // Corner Targeting Reticles
+        const len = 22;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+
+        // Top Left
+        ctx.beginPath(); ctx.moveTo(boxX, boxY + len); ctx.lineTo(boxX, boxY); ctx.lineTo(boxX + len, boxY); ctx.stroke();
+        // Top Right
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize - len, boxY); ctx.lineTo(boxX + boxSize, boxY); ctx.lineTo(boxX + boxSize, boxY + len); ctx.stroke();
+        // Bottom Left
+        ctx.beginPath(); ctx.moveTo(boxX, boxY + boxSize - len); ctx.lineTo(boxX, boxY + boxSize); ctx.lineTo(boxX + len, boxY + boxSize); ctx.stroke();
+        // Bottom Right
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize - len, boxY + boxSize); ctx.lineTo(boxX + boxSize, boxY + boxSize); ctx.lineTo(boxX + boxSize, boxY + boxSize - len); ctx.stroke();
+
+        // 5 YuNet Facial Landmark Points Simulation (Left Eye, Right Eye, Nose, Mouth L/R)
+        const eyeY = cy - boxSize * 0.12;
+        const leftEyeX = cx - boxSize * 0.18;
+        const rightEyeX = cx + boxSize * 0.18;
+        const noseY = cy + boxSize * 0.05;
+        const mouthY = cy + boxSize * 0.22;
+
+        ctx.fillStyle = color;
+        [
+          [leftEyeX, eyeY], [rightEyeX, eyeY], // Eyes
+          [cx, noseY],                         // Nose
+          [leftEyeX + 10, mouthY], [rightEyeX - 10, mouthY] // Mouth corners
+        ].forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Scan line in enrollment mode
+        const scanY = boxY + (Math.sin(Date.now() / 400) + 1) * (boxSize / 2);
+        ctx.beginPath();
+        ctx.moveTo(boxX, scanY);
+        ctx.lineTo(boxX + boxSize, scanY);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // 3. Tab & Event Switching
+    function initStudioEvents() {
+      const tabEnroll = document.getElementById('tabEnrollMode');
+      const tabDetect = document.getElementById('tabDetectMode');
+      const enrollPanel = document.getElementById('enrollmentFormPanel');
+      const detectPanel = document.getElementById('detectionSimPanel');
+
+      tabEnroll.addEventListener('click', () => {
+        tabEnroll.classList.add('active');
+        tabDetect.classList.remove('active');
+        enrollPanel.style.display = 'block';
+        detectPanel.style.display = 'none';
+        isDetectionMode = false;
+        resetIntrusionSim();
+      });
+
+      tabDetect.addEventListener('click', () => {
+        tabDetect.classList.add('active');
+        tabEnroll.classList.remove('active');
+        detectPanel.style.display = 'block';
+        enrollPanel.style.display = 'none';
+        isDetectionMode = true;
+      });
+
+      // Advance guided pose
+      document.getElementById('btnFlipPose').addEventListener('click', () => {
+        poses.forEach(p => document.getElementById(p.id).classList.remove('active'));
+        currentPoseIdx = (currentPoseIdx + 1) % poses.length;
+        const nextPose = poses[currentPoseIdx];
+        document.getElementById(nextPose.id).classList.add('active');
+        document.getElementById('poseStepBadge').textContent = `POSE ${currentPoseIdx + 1} OF 6`;
+      });
+
+      // Capture & Enroll Button
+      document.getElementById('btnSnapAndEnroll').addEventListener('click', captureFrameAndEnroll);
+
+      // Simulation Test Buttons
+      document.getElementById('btnTestAuthorized').addEventListener('click', () => {
+        resetIntrusionSim();
+        document.getElementById('simOccupantType').textContent = 'Authorized Driver (Abhinav)';
+        document.getElementById('simOccupantType').style.color = '#10b981';
+        document.getElementById('simMatchScore').textContent = '0.964 (SFACE MATCH VERIFIED)';
+        document.getElementById('studioBadgeText').textContent = 'AUTHORIZED OWNER (ACCESS GRANTED)';
+        document.getElementById('studioMatchBadge').className = 'match-indicator-badge auth';
+      });
+
+      document.getElementById('btnTestIntruder').addEventListener('click', () => {
+        startIntruderThreatTest();
+      });
+    }
+
+    // 4. Capture Frame & Enroll
+    async function captureFrameAndEnroll() {
+      const video = document.getElementById('studioVideo');
+      const name = document.getElementById('driverName').value.trim();
+      const role = document.getElementById('driverRole').value;
+      const phone = document.getElementById('driverPhone').value.trim();
+
+      if (!name) {
+        alert('Please enter Driver Name.');
+        return;
+      }
+
+      // Capture video frame onto invisible canvas
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = video.videoWidth || 640;
+      snapCanvas.height = video.videoHeight || 360;
+      const ctx = snapCanvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+      latestCapturedBase64 = snapCanvas.toDataURL('image/jpeg', 0.85);
+
+      // Show thumbnail
+      const thumb = document.getElementById('capturedThumb');
+      thumb.src = latestCapturedBase64;
+      document.getElementById('capturedPreviewWrap').style.display = 'flex';
+
+      try {
+        const res = await fetch('/api/authorized-drivers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            role,
+            phone,
+            image_base64: latestCapturedBase64,
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`Driver ${data.driver.name} enrolled successfully with 6-pose biometric profile!`);
+          document.getElementById('driverName').value = '';
+          document.getElementById('capturedPreviewWrap').style.display = 'none';
+          loadRegisteredDrivers();
+        }
+      } catch (err) {
+        alert('Enrollment failed: ' + err.message);
+      }
+    }
+
+    let sirenAudioElem = null;
+    let bioAudioContext = null;
+    let bioSirenOsc = null;
+
+    function getBiometricSiren() {
+      if (!sirenAudioElem) {
+        sirenAudioElem = document.getElementById('sirenSoundAudio');
+        if (!sirenAudioElem) {
+          sirenAudioElem = document.createElement('audio');
+          sirenAudioElem.id = 'sirenSoundAudio';
+          sirenAudioElem.src = '/siren.wav';
+          sirenAudioElem.loop = true;
+          sirenAudioElem.preload = 'auto';
+          document.body.appendChild(sirenAudioElem);
+        }
+      }
+      return sirenAudioElem;
+    }
+
+    function playBiometricSiren() {
+      const audio = getBiometricSiren();
+      if (audio) {
+        audio.volume = 1.0;
+        audio.play().catch(() => {});
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !bioAudioContext) bioAudioContext = new AudioCtx();
+        if (bioAudioContext && bioAudioContext.state === 'suspended') bioAudioContext.resume();
+        if (bioAudioContext && !bioSirenOsc) {
+          bioSirenOsc = bioAudioContext.createOscillator();
+          const gain = bioAudioContext.createGain();
+          bioSirenOsc.type = 'sawtooth';
+          bioSirenOsc.frequency.setValueAtTime(650, bioAudioContext.currentTime);
+          gain.gain.setValueAtTime(0.2, bioAudioContext.currentTime);
+          bioSirenOsc.connect(gain);
+          gain.connect(bioAudioContext.destination);
+          bioSirenOsc.start();
+        }
+      } catch (e) {}
+    }
+
+    function stopBiometricSiren() {
+      const audio = getBiometricSiren();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      if (bioSirenOsc) {
+        try { bioSirenOsc.stop(); bioSirenOsc.disconnect(); } catch (e) {}
+        bioSirenOsc = null;
+      }
+      const b = document.getElementById('threatAlertBanner');
+      if (b) b.remove();
+    }
+
+    // 5. Threat Simulator (Intruder Detection)
+    function startIntruderThreatTest() {
+      resetIntrusionSim();
+      document.getElementById('simOccupantType').textContent = 'UNKNOWN INTRUDER (NO MATCH)';
+      document.getElementById('simOccupantType').style.color = '#ff3366';
+      document.getElementById('simMatchScore').textContent = '0.218 (FAILED COSINE THRESHOLD)';
+      document.getElementById('studioBadgeText').textContent = '🚨 UNAUTHORIZED INTRUDER DETECTED';
+      document.getElementById('studioMatchBadge').className = 'match-indicator-badge threat';
+
+      accumulatorSeconds = 0.0;
+      simulatedIntrusionTimer = setInterval(async () => {
+        accumulatorSeconds += 0.5;
+        const pct = Math.min(100, (accumulatorSeconds / 3.0) * 100);
+        document.getElementById('simTimerVal').textContent = `${accumulatorSeconds.toFixed(1)}s / 3.0s`;
+        document.getElementById('simTimerBar').style.width = `${pct}%`;
+
+        if (accumulatorSeconds >= 3.0) {
+          clearInterval(simulatedIntrusionTimer);
+          document.getElementById('simTimerVal').textContent = '3.0s THRESHOLD EXCEEDED - 110dB ALARM ACTIVE!';
+          // Sound the siren immediately in browser
+          playBiometricSiren();
+          // Dispatch siren to backend
+          try {
+            await fetch('/api/security/command', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ command: 'TRIGGER_SIREN' })
+            });
+          } catch (e) {}
+
+          let banner = document.getElementById('threatAlertBanner');
+          if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'threatAlertBanner';
+            banner.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:99999; background:#ff3366; color:#fff; padding:16px 28px; border-radius:12px; font-weight:800; font-size:1.05rem; box-shadow:0 0 35px rgba(255,51,102,0.8); display:flex; align-items:center; gap:16px; border:1px solid #fff;';
+            banner.innerHTML = '<span>🚨 110dB SIREN ACTIVATED! Unauthorized Intruder Detected!</span> <button onclick="stopBiometricSiren(); resetIntrusionSim(); fetch(\'/api/security/command\', {method:\'POST\', headers:{\'Content-Type\':\'application/json\'}, body:JSON.stringify({command:\'STOP_SIREN\'})});" style="background:#fff; color:#ff3366; border:none; padding:8px 16px; border-radius:6px; font-weight:800; cursor:pointer;">SILENCE SIREN</button>';
+            document.body.appendChild(banner);
+          }
+        }
+      }, 500);
+    }
+
+    function resetIntrusionSim() {
+      if (simulatedIntrusionTimer) clearInterval(simulatedIntrusionTimer);
+      accumulatorSeconds = 0.0;
+      document.getElementById('simTimerVal').textContent = '0.0s / 3.0s';
+      document.getElementById('simTimerBar').style.width = '0%';
+      stopBiometricSiren();
+    }
+
+    // 6. Load Registered Drivers
+    async function loadRegisteredDrivers() {
+      try {
+        const res = await fetch('/api/authorized-drivers');
+        if (res.ok) {
+          const list = await res.json();
+          renderDrivers(list);
+        }
+      } catch (err) {
+        console.error('Failed to load drivers:', err);
+      }
+    }
+
+    function renderDrivers(list) {
+      const container = document.getElementById('driversGrid');
+      document.getElementById('registeredDriversCount').textContent = `${list.length} Enrolled Profiles`;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div style="color:#64748b; padding:20px;">No drivers enrolled yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(d => {
+        const photoSrc = d.photo 
+          ? `/api/authorized-drivers/photo/${d.photo}`
+          : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80';
+
+        const isOwner = d.role.includes('Owner');
+
+        return `
+          <div class="driver-card">
+            <div style="display:flex; align-items:center; gap:14px;">
+              <img src="${photoSrc}" alt="${d.name}" class="driver-avatar" onerror="this.src='https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'">
+              <div class="driver-info">
+                <span class="driver-name">${d.name}</span>
+                <span class="driver-role">${d.role}</span>
+                <span style="font-size:0.72rem; color:#10b981;">✓ ${d.matchConfidence || '99.4%'} SFace Verified</span>
+              </div>
+            </div>
+
+            <div style="font-size:0.75rem; color:#64748b; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; display:flex; justify-content:space-between;">
+              <span>Enrolled: ${new Date(d.enrolledAt).toLocaleDateString()}</span>
+              <span>Vehicle: ${d.plate || 'KA-19-MG-2026'}</span>
+            </div>
+
+            ${!isOwner ? `
+              <button onclick="revokeDriver('${d.id}')" style="background:rgba(255,51,102,0.12); border:1px solid rgba(255,51,102,0.3); color:#ff3366; padding:6px 12px; border-radius:6px; font-size:0.76rem; font-weight:700; cursor:pointer;">
+                Revoke Access
+              </button>
+            ` : `
+              <div style="font-size:0.7rem; color:var(--cyan-glow); font-family:monospace; text-align:center;">PRIMARY KEYHOLDER</div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function revokeDriver(id) {
+      if (!confirm('Are you sure you want to revoke authorized driving access for this profile?')) return;
+      try {
+        const res = await fetch(`/api/authorized-drivers/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          loadRegisteredDrivers();
+        }
+      } catch (err) {
+        alert('Failed to revoke driver: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
+

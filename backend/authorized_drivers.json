@@ -1,0 +1,30 @@
+[
+  {
+    "id": "auth_owner_01",
+    "name": "Abhinav (Vehicle Owner)",
+    "role": "Primary Owner",
+    "vehicleId": "VEH_01",
+    "plate": "KA-19-MG-2026",
+    "enrolledAt": "2026-10-22T19:40:00.000Z",
+    "status": "ACTIVE_VERIFIED",
+    "matchConfidence": "99.4%",
+    "photo": "owner_reference.jpg",
+    "biometrics": {
+      "sfaceEmbedding": "128-D Cosine Normal",
+      "eyeAuth": "Dual-Iris Landmark Verified",
+      "posesEnrolled": 6
+    }
+  },
+  {
+    "id": "auth_VEH_6260",
+    "name": "test13",
+    "role": "Registered Owner",
+    "phone": "7584563213",
+    "vehicleId": "VEH_6260",
+    "plate": "KL-14-MG-2029",
+    "enrolledAt": "2026-12-19T05:11:16.264Z",
+    "status": "ACTIVE_VERIFIED",
+    "matchConfidence": "99.2%",
+    "photo": "auth_face_KL_14_MG_2029_1797657076260.jpg"
+  }
+]

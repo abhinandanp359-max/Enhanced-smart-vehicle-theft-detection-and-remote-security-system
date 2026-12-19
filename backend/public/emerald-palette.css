@@ -1,0 +1,220 @@
+/* ===================================================================
+   VEHICLEGUARD AI — SHARED EMERALD-OBSIDIAN COLOR PALETTE
+   Exact color combination from homepage applied to Dealer Dashboard
+   =================================================================== */
+
+body.emerald-palette {
+  --bg-primary: #030906;
+  --bg-secondary: #05110b;
+  --bg-card: rgba(6, 20, 14, 0.76);
+  --bg-card-hover: rgba(10, 32, 22, 0.9);
+  --bg-glass: rgba(8, 24, 17, 0.65);
+
+  --border-subtle: rgba(45, 248, 149, 0.16);
+  --border-glow: rgba(45, 248, 149, 0.38);
+  --border-active: #2df895;
+
+  --cyan-glow: #2df895;
+  --cyan-dim: rgba(45, 248, 149, 0.14);
+  --emerald: #2df895;
+  --emerald-dim: rgba(45, 248, 149, 0.16);
+
+  --text-main: #f4fbf7;
+  --text-muted: #9bb8a8;
+  --text-dim: #6b8879;
+
+  --shadow-hud: 0 0 25px rgba(45, 248, 149, 0.18);
+
+  background-color: #030906;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(45, 248, 149, 0.08) 0%, transparent 60%),
+    radial-gradient(circle at 12% 45%, rgba(16, 185, 129, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 88% 75%, rgba(45, 248, 149, 0.04) 0%, transparent 50%);
+}
+
+body.emerald-palette .cyber-grid-overlay {
+  opacity: 0.28;
+  background-image:
+    linear-gradient(to right, rgba(45, 248, 149, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 248, 149, 0.03) 1px, transparent 1px);
+}
+
+body.emerald-palette ::-webkit-scrollbar-thumb {
+  background: rgba(45, 248, 149, 0.28);
+}
+
+body.emerald-palette ::-webkit-scrollbar-thumb:hover {
+  background: #2df895;
+}
+
+/* Navbar in Emerald-Obsidian Palette */
+body.emerald-palette .site-nav {
+  background: rgba(3, 10, 7, 0.82);
+  border-bottom: 1px solid rgba(45, 248, 149, 0.12);
+}
+
+body.emerald-palette .brand-icon {
+  background: linear-gradient(135deg, rgba(45, 248, 149, 0.18), rgba(16, 185, 129, 0.08));
+  border: 1px solid rgba(45, 248, 149, 0.45);
+  color: #2df895;
+  box-shadow: 0 0 18px rgba(45, 248, 149, 0.25);
+}
+
+body.emerald-palette .brand-title .brand-ai {
+  color: #2df895;
+}
+
+body.emerald-palette .brand-subtitle {
+  color: #9bb8a8;
+}
+
+body.emerald-palette .nav-link {
+  color: #c5dad0;
+  padding: 8px 18px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+}
+
+body.emerald-palette .nav-link:hover {
+  color: #ffffff;
+  background: rgba(45, 248, 149, 0.08);
+  border-color: rgba(45, 248, 149, 0.28);
+}
+
+body.emerald-palette .nav-link.active {
+  color: #ffffff;
+  font-weight: 600;
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22), rgba(6, 40, 25, 0.65));
+  border: 1px solid rgba(45, 248, 149, 0.45);
+  box-shadow: 0 0 18px rgba(45, 248, 149, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+body.emerald-palette .nav-link.active::after {
+  display: none;
+}
+
+body.emerald-palette .system-pill {
+  background: rgba(10, 32, 22, 0.78);
+  border: 1px solid rgba(45, 248, 149, 0.32);
+  color: #a9f7cd;
+}
+
+body.emerald-palette .system-pill .pulse-dot {
+  background: #2df895;
+  box-shadow: 0 0 10px #2df895;
+}
+
+body.emerald-palette .btn-cta-nav {
+  background: linear-gradient(135deg, #52fcaa 0%, #1ee883 100%);
+  color: #03150b;
+  font-weight: 700;
+  border-radius: 9999px;
+  box-shadow: 0 0 24px rgba(45, 248, 149, 0.42);
+  border: 1px solid rgba(167, 255, 212, 0.5);
+}
+
+body.emerald-palette .btn-cta-nav:hover {
+  background: linear-gradient(135deg, #6effb8 0%, #2df895 100%);
+  box-shadow: 0 0 32px rgba(45, 248, 149, 0.65);
+  color: #021008;
+}
+
+/* Form, Buttons & Cards in Emerald-Obsidian Palette */
+body.emerald-palette .btn-primary {
+  background: linear-gradient(135deg, #56fcae 0%, #1ee883 100%);
+  color: #03150b;
+  font-weight: 800;
+  border-radius: 9999px;
+  box-shadow: 0 0 26px rgba(45, 248, 149, 0.4);
+  border: 1px solid rgba(167, 255, 212, 0.45);
+}
+
+body.emerald-palette .btn-primary:hover {
+  background: linear-gradient(135deg, #74ffbe 0%, #2df895 100%);
+  box-shadow: 0 0 34px rgba(45, 248, 149, 0.65);
+}
+
+body.emerald-palette .btn-secondary {
+  background: rgba(8, 22, 16, 0.78);
+  border-color: rgba(45, 248, 149, 0.24);
+  color: #eef8f2;
+  border-radius: 9999px;
+}
+
+body.emerald-palette .btn-secondary:hover {
+  background: rgba(16, 42, 30, 0.9);
+  border-color: rgba(45, 248, 149, 0.55);
+  color: #2df895;
+}
+
+body.emerald-palette .onboarding-card {
+  background: rgba(6, 20, 14, 0.76);
+  border: 1px solid rgba(45, 248, 149, 0.2);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+}
+
+body.emerald-palette .form-input {
+  background: rgba(4, 14, 10, 0.85);
+  border: 1px solid rgba(45, 248, 149, 0.18);
+  color: #f4fbf7;
+}
+
+body.emerald-palette .form-input:focus {
+  border-color: #2df895;
+  box-shadow: 0 0 14px rgba(45, 248, 149, 0.24);
+}
+
+body.emerald-palette .step-badge {
+  background: rgba(6, 20, 14, 0.6);
+  border-color: rgba(45, 248, 149, 0.16);
+}
+
+body.emerald-palette .step-badge.active {
+  background: rgba(45, 248, 149, 0.14);
+  border-color: #2df895;
+  color: #2df895;
+  box-shadow: 0 0 18px rgba(45, 248, 149, 0.24);
+}
+
+body.emerald-palette .step-badge.completed {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #2df895;
+  color: #2df895;
+}
+
+body.emerald-palette .preset-veh-btn {
+  background: rgba(6, 20, 14, 0.7);
+  border-color: rgba(45, 248, 149, 0.18);
+  color: #b7cfc2;
+}
+
+body.emerald-palette .preset-veh-btn:hover,
+body.emerald-palette .preset-veh-btn.active {
+  background: rgba(45, 248, 149, 0.16);
+  border-color: #2df895;
+  color: #2df895;
+  box-shadow: 0 0 12px rgba(45, 248, 149, 0.25);
+}
+
+body.emerald-palette .camera-viewport-wrap {
+  border-color: rgba(45, 248, 149, 0.45);
+  box-shadow: 0 0 35px rgba(45, 248, 149, 0.18);
+}
+
+body.emerald-palette .hud-instruction-badge {
+  background: rgba(3, 10, 7, 0.88);
+  border-color: #2df895;
+  box-shadow: 0 0 25px rgba(45, 248, 149, 0.38);
+}
+
+body.emerald-palette .filter-btn:hover,
+body.emerald-palette .filter-btn.active {
+  background: rgba(45, 248, 149, 0.15);
+  border-color: #2df895;
+  color: #2df895;
+}
+
+body.emerald-palette .site-footer {
+  background: #020604;
+  border-top: 1px solid rgba(45, 248, 149, 0.14);
+}

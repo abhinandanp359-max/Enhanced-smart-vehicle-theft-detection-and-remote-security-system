@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Optical Surveillance &amp; GPS Telemetry - VehicleGuard AI</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .surveillance-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 24px;
+    }
+    @media (max-width: 1024px) {
+      .surveillance-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script>
+    window.location.replace('/dealer-dashboard.html');
+  </script>
+</head>
+<body>
+
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Navigation -->
+  <nav class="site-nav">
+    <div class="nav-container">
+      <a href="/index.html" class="nav-brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">VEHICLEGUARD AI</span>
+          <span class="brand-subtitle">OPTICAL SURVEILLANCE &amp; GPS</span>
+        </div>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="/index.html" class="nav-link">Home</a></li>
+        <li><a href="/dealer-dashboard.html" class="nav-link">Dealer Fleet &amp; Registration</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <div class="system-pill" id="systemPill">
+          <span class="pulse-dot"></span>
+          <span id="pillStatusText">LINKING...</span>
+        </div>
+        <span class="system-mode-tag armed" id="systemModeTag">ARMED</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="page-header">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px;">
+      <div>
+        <span class="section-kicker">VEHICLE CABIN TELEMETRY</span>
+        <h1 class="page-title">Live Cabin CCTV &amp; Satellite Radar</h1>
+        <p class="page-subtitle">
+          Real-time low-latency optical stream with dual support for vehicle AI hardware cam and in-browser camera monitoring.
+        </p>
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn-primary" id="btnToggleWebcamMonitor" style="padding:10px 18px; font-size:0.84rem;">
+          📷 Use Local Browser Webcam
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="section-container" style="padding: 0 24px 80px;">
+    <div class="surveillance-grid">
+      
+      <!-- Video Stream Viewport -->
+      <div class="deck-card">
+        <div class="deck-header">
+          <span class="deck-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            Front Optical Viewport (Lens 1)
+          </span>
+          <span class="deck-badge" id="cameraFpsBadge">15 FPS</span>
+        </div>
+
+        <div class="camera-viewport" style="aspect-ratio: 16 / 10;">
+          <span class="camera-hud-badge" id="camStatusBadge">
+            <span class="pulse-dot"></span> OPTICAL LINK ACTIVE
+          </span>
+
+          <!-- Main Stream Image -->
+          <img id="cameraFeed" alt="Live Cabin Security Feed" src="/api/camera/stream">
+
+          <!-- Local WebRTC Video for in-browser webcam -->
+          <video id="localWebcamVideo" playsinline autoplay muted style="display:none; width:100%; height:100%; object-fit:cover;"></video>
+
+          <!-- Standby View with Fallback Preview -->
+          <div class="camera-standby-view" id="cameraStandby">
+            <svg width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+            </svg>
+            <div style="font-weight:700; color:#fff; font-size:1.05rem;">Vehicle AI Engine Standby</div>
+            <div style="font-size:0.84rem; max-width:340px; margin-bottom:12px;">
+              The vehicle's Python AI engine is currently in standby. You can start the engine via <code>run_ai_engine.bat</code> or test right now using your browser's webcam!
+            </div>
+            <button class="btn-primary" onclick="toggleLocalBrowserWebcam()" style="padding:8px 18px; font-size:0.8rem;">
+              Activate Browser Webcam Feed
+            </button>
+          </div>
+
+          <div class="camera-hud-actions">
+            <button class="btn-snap" id="btnCaptureSnapshot">📸 Capture Snapshot</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:var(--text-dim); margin-top:8px;">
+          <span>YOLOv8 Occupant Detection &bull; YuNet Biometrics</span>
+          <span>11 FPS Throttled Pipe (Low Latency)</span>
+        </div>
+      </div>
+
+      <!-- Right Column: Satellite GPS Radar & Remote Triggers -->
+      <div style="display:flex; flex-direction:column; gap:24px;">
+        
+        <!-- Satellite Map Card (100% Free OpenStreetMap - NO API KEY REQUIRED) -->
+        <div class="deck-card">
+          <div class="deck-header">
+            <span class="deck-title">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+              </svg>
+              Satellite GPS Telemetry
+            </span>
+            <div style="display:flex; gap:8px;">
+              <button onclick="syncBrowserLiveLocation()" style="background:rgba(0,240,255,0.12); border:1px solid rgba(0,240,255,0.3); color:#00f0ff; padding:3px 8px; border-radius:4px; font-size:0.7rem; cursor:pointer;">
+                📍 Lock Exact GPS
+              </button>
+              <a href="#" target="_blank" id="gpsMapsLink" class="deck-badge" style="text-decoration:none;">
+                Google Maps ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="gps-map-frame" style="height:230px;">
+            <div id="leafletMap"></div>
+          </div>
+
+          <div class="gps-info-bar">
+            <div class="metric-tile">
+              <div class="metric-label">Latitude</div>
+              <div class="metric-value cyan" id="gpsLatVal">13.04426</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">Longitude</div>
+              <div class="metric-value cyan" id="gpsLngVal">74.97795</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">Speed</div>
+              <div class="metric-value" id="gpsSpeedVal">0 km/h</div>
+            </div>
+          </div>
+
+          <div style="font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono);">
+            LOCATION: <span id="gpsLocationName" style="color:#fff;">Moodabidri Highway Corridor</span>
+          </div>
+        </div>
+
+        <!-- Siren & Remote Defense Deck -->
+        <div class="deck-card">
+          <div class="deck-header">
+            <span class="deck-title">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              Emergency Acoustic Deterrent
+            </span>
+            <span class="deck-badge" style="color:#ff3366;">110dB ALARM</span>
+          </div>
+
+          <div style="display:flex; gap:10px;">
+            <button class="btn-primary" id="btnTriggerSiren" style="flex:1; justify-content:center; background:#ff3366; border:none; box-shadow:0 0 20px rgba(255,51,102,0.5);">
+              🚨 Sound 110dB Siren
+            </button>
+            <button class="btn-secondary" id="btnSilenceSiren" style="flex:1; justify-content:center;">
+              Silence Siren
+            </button>
+          </div>
+
+          <div class="controls-grid" style="margin-top:12px;">
+            <button class="ctrl-btn active-arm" id="btnArmVehicle">
+              <span class="btn-text-main">Arm Vehicle</span>
+              <span class="btn-text-sub">Perimeter Active</span>
+            </button>
+            <button class="ctrl-btn" id="btnDisarmVehicle">
+              <span class="btn-text-main">Disarm</span>
+              <span class="btn-text-sub">Pause Guard</span>
+            </button>
+            <button class="ctrl-btn" id="btnTrustedDriver">
+              <span class="btn-text-main">Trusted Driver</span>
+              <span class="btn-text-sub">Biometric Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-bottom">
+        <span>&copy; 2026 VehicleGuard AI - Live Optical Telemetry</span>
+        <span>NO API KEY REQUIRED (OPENSTREETMAP ENGINE)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/app.js"></script>
+  <script>
+    document.getElementById('btnToggleWebcamMonitor').addEventListener('click', async () => {
+      const active = await toggleLocalBrowserWebcam();
+      document.getElementById('btnToggleWebcamMonitor').textContent = active 
+        ? '⏹️ Switch Back to Vehicle Stream' 
+        : '📷 Use Local Browser Webcam';
+    });
+  </script>
+</body>
+</html>
+

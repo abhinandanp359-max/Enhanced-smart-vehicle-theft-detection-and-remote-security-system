@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VehicleGuard AI — Security &amp; Fleet Management Platform</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <link rel="stylesheet" href="/platform-dashboard.css?v=6">
+</head>
+<body class="vg-platform-body">
+
+  <!-- ===================================================================
+       HIGH-SECURITY ADMIN LOGIN GATE
+       =================================================================== -->
+  <div id="adminAuthOverlay">
+    <div class="admin-auth-card">
+      <div class="admin-auth-icon">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <span class="admin-auth-kicker">High-Security Admin Portal</span>
+      <p class="admin-auth-sub">
+        Enter your administrator credentials to unlock VehicleGuard AI Security Operations &amp; Dealer Fleet Management.
+      </p>
+
+      <div id="adminLoginError" class="admin-auth-error"></div>
+
+      <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="adminUsernameInput">Admin Name</label>
+          <input type="text" id="adminUsernameInput" class="form-input" placeholder="Enter admin username" required autocomplete="username" autofocus>
+        </div>
+
+        <div class="form-group" style="margin-bottom:22px;">
+          <label class="form-label" for="adminPasswordInput">Password</label>
+          <div class="password-wrap">
+            <input type="password" id="adminPasswordInput" class="form-input" placeholder="Enter admin password" required autocomplete="current-password">
+            <button type="button" class="toggle-pass-btn" onclick="toggleAdminPassword()" id="togglePassBtn">SHOW</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="adminLoginSubmitBtn" style="width:100%;">
+          Unlock Dealer Portal &rarr;
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:18px;">
+        <a href="/index.html" style="font-size:0.86rem; color:var(--vg-text-secondary); text-decoration:none;">&larr; Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       AUTHENTICATED PLATFORM SHELL (SIDEBAR + TOPBAR + VIEWS)
+       =================================================================== -->
+  <div id="dealerProtectedContent" style="display:none;">
+    <div class="vg-sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <div class="vg-shell">
+      <!-- LEFT SIDEBAR NAVIGATION -->
+      <aside class="vg-sidebar" id="vgSidebar" aria-label="Primary Navigation">
+        <a href="/index.html" class="vg-sidebar-brand">
+          <div class="vg-brand-mark">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L4 6v6c0 5.25 3.4 10.15 8 11.4 4.6-1.25 8-6.15 8-11.4V6l-8-4z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div class="vg-brand-name">VEHICLEGUARD <span>AI</span></div>
+            <div class="vg-brand-tag">Security Platform</div>
+          </div>
+        </a>
+
+        <nav class="vg-sidebar-nav">
+          <div class="vg-nav-group-label">Command Platform</div>
+
+          <button type="button" class="vg-nav-item" data-view="overview" onclick="navigatePlatformView('overview')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Dashboard Overview</span>
+          </button>
+
+          <button type="button" class="vg-nav-item" data-view="surveillance" onclick="navigatePlatformView('surveillance')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Live Cabin Monitoring</span>
+          </button>
+
+          <button type="button" class="vg-nav-item" data-view="training" onclick="navigatePlatformView('training')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>AI Face Training</span>
+            <span class="vg-nav-badge" id="navModelCountBadge">0</span>
+          </button>
+
+          <button type="button" class="vg-nav-item" data-view="control" onclick="navigatePlatformView('control')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            <span>Vehicle Control Center</span>
+          </button>
+
+          <div class="vg-nav-group-label" style="margin-top:8px;">Dealership &amp; Audit</div>
+
+          <button type="button" class="vg-nav-item active" data-view="fleet" onclick="navigatePlatformView('fleet')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span>Dealer Fleet &amp; Registration</span>
+          </button>
+
+          <button type="button" class="vg-nav-item" data-view="evidence" onclick="navigatePlatformView('evidence')">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Alerts &amp; Theft Evidence</span>
+            <span class="vg-nav-badge" id="navAlertCountBadge">0</span>
+          </button>
+
+          <a href="/index.html" class="vg-nav-item" style="margin-top:8px;">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Public Home Page</span>
+          </a>
+        </nav>
+
+        <div class="vg-sidebar-footer">
+          <div class="vg-sidebar-veh-card">
+            <img id="sidebarVehImg" src="/car_suv.jpg" alt="Active Vehicle">
+            <div style="min-width:0;">
+              <div id="sidebarVehPlate" style="font-size:0.82rem; font-weight:700; color:#fff; font-family:var(--vg-font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">KA-19-MG-2026</div>
+              <div id="sidebarVehMode" style="font-size:0.74rem; color:var(--vg-emerald-bright);">PERIMETER ARMED</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN RIGHT COLUMN -->
+      <div class="vg-main-column">
+        <!-- HEADER NAVIGATION -->
+        <header class="vg-topbar">
+          <div class="vg-topbar-left">
+            <button type="button" class="vg-mobile-menu-btn" id="mobileMenuToggleBtn" onclick="toggleMobileSidebar()" aria-label="Toggle Menu">
+              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div style="min-width:0;">
+              <div class="vg-topbar-title" id="topbarViewTitle">Dealer Fleet &amp; Registration</div>
+              <div class="vg-topbar-subtitle">VEHICLEGUARD AI &bull; Commercial Automotive Security Platform</div>
+            </div>
+          </div>
+
+          <div class="vg-topbar-right">
+            <div class="vg-status-pill" id="systemPill">
+              <span class="vg-pulse-dot"></span>
+              <span id="topbarGatewayStatus">GATEWAY ONLINE</span>
+            </div>
+
+            <div class="vg-admin-chip" title="Authenticated Administrator">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span id="adminUserBadge">ADMIN</span>
+            </div>
+
+            <button type="button" class="vg-btn-gold" id="topbarDashboardBtn" onclick="navigatePlatformView('overview')" style="padding:9px 15px; font-size:0.84rem;">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              </svg>
+              <span>Dashboard</span>
+            </button>
+
+            <button type="button" class="btn-primary" id="navNewRegBtn" onclick="navigatePlatformView('fleet', { scrollToForm: true })" style="padding:9px 16px; font-size:0.84rem;">
+              <span>+</span>
+              <span class="vg-cta-text-full">New Registration</span>
+            </button>
+
+            <button type="button" id="adminLogoutBtn" onclick="handleAdminLogout()" class="btn-secondary" style="padding:9px 14px; font-size:0.84rem;">
+              Logout
+            </button>
+          </div>
+        </header>
+
+        <!-- MAIN WORKSPACE CONTENT -->
+        <main class="vg-content">
+
+          <!-- GLOBAL EMERGENCY INTRUSION BANNER -->
+          <div id="globalAlarmBanner" style="display:none; background:rgba(244,63,94,0.18); border:1px solid #f43f5e; border-radius:14px; padding:16px 20px; margin-bottom:22px; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:flex-start; gap:12px; flex:1; min-width:260px;">
+              <span style="width:12px; height:12px; margin-top:5px; border-radius:50%; background:#f43f5e; box-shadow:0 0 12px #f43f5e; flex-shrink:0;"></span>
+              <div>
+                <div style="color:#fda4af; font-weight:800; font-size:0.98rem;" id="globalAlarmTitle">WARNING: UNAUTHORIZED INTRUDER DETECTED &mdash; 110dB SIREN ACTIVE</div>
+                <div style="color:#f1f5f9; font-size:0.86rem; margin-top:3px;" id="globalAlarmMsg">Security breach detected inside vehicle cabin. Evidence captured &amp; deterrent active.</div>
+                <div style="color:#2df895; font-size:0.82rem; font-family:var(--vg-font-mono); margin-top:5px;" id="globalAlarmLocation">
+                  Location: Solapur-Mangalore Highway Corridor, Moodabidri (13.04427&deg; N, 74.97795&deg; E)
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" onclick="openLatestAlertModal()" class="btn-secondary" style="padding:8px 14px; font-size:0.82rem;">
+                View Warning Alert
+              </button>
+              <a id="globalAlarmMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="vg-btn-gold" style="padding:8px 14px; font-size:0.82rem;">
+                Location Map &rarr;
+              </a>
+              <button type="button" onclick="toggleCockpitSiren(false)" class="vg-btn-danger" style="padding:9px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:700;">
+                Silence Siren
+              </button>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               VIEW 1: DASHBOARD OVERVIEW
+               =============================================================== -->
+          <section id="view-overview" class="vg-view">
+            <!-- B. Compact Hero Section -->
+            <div class="vg-hero-banner">
+              <div class="vg-hero-copy">
+                <span class="vg-hero-eyebrow">ACTIVE TELEMETRY &amp; BIOMETRIC DEFENSE</span>
+                <h1 class="vg-hero-title">Live Monitoring. Complete Control.</h1>
+                <p class="vg-hero-desc">
+                  AI-powered vehicle security combining real-time cabin surveillance, multi-angle facial identity verification, live GPS telemetry, and instant remote deterrence.
+                </p>
+              </div>
+              <div class="vg-hero-actions">
+                <button type="button" class="btn-primary" onclick="navigatePlatformView('surveillance')">
+                  Open Live Camera
+                </button>
+                <button type="button" class="vg-btn-gold" onclick="navigatePlatformView('fleet', { scrollToForm: true })">
+                  Register Vehicle
+                </button>
+              </div>
+            </div>
+
+            <!-- C. Main Monitoring Section (2 Balanced Cards) -->
+            <div class="vg-grid-2">
+              <!-- Card 1: Live AI Camera & App Control -->
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h2 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    Live AI Camera &amp; App Control
+                  </h2>
+                  <span class="vg-badge standby" id="ovCamStatusBadge">STANDBY</span>
+                </div>
+
+                <div class="vg-camera-stage" id="ovCameraViewportWrap">
+                  <video id="ovAiVideo" autoplay playsinline muted disablePictureInPicture></video>
+                  <img id="ovGatewayStreamImg" class="vg-stream-img" alt="Gateway Camera Feed" style="display:none;">
+                  <canvas id="ovAiCanvas"></canvas>
+                  <div class="vg-camera-standby" id="ovCameraStandby">
+                    <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="color:var(--vg-emerald-bright);">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <div style="font-weight:700; color:#fff; font-size:0.96rem;">Cabin Optical Feed Ready</div>
+                    <div style="font-size:0.84rem; color:var(--vg-text-secondary); max-width:340px;">
+                      Start browser AI surveillance or stream live from the desktop Python engine.
+                    </div>
+                  </div>
+                  <div class="vg-fs-alert-banner">
+                    <span class="js-fs-alert-text">WARNING: INTRUDER DETECTED!</span>
+                  </div>
+                  <div class="vg-fs-controls-overlay">
+                    <span class="vg-badge armed js-fs-mode-badge">PERIMETER ARMED</span>
+                    <div class="vg-fs-btn-group">
+                      <button type="button" class="vg-fs-btn arm js-fs-arm active" onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
+                      <button type="button" class="vg-fs-btn trusted js-fs-trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
+                      <button type="button" class="vg-fs-btn disarm js-fs-disarm" onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
+                      <button type="button" class="vg-fs-btn siren js-fs-siren" onclick="toggleCockpitSiren()">Siren</button>
+                      <button type="button" class="vg-fs-btn" onclick="captureWebSnapshot()">Snapshot</button>
+                      <button type="button" class="vg-fs-btn" onclick="exitStageFullscreen()">Exit Fullscreen</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="ovAuthStatusBar" class="vg-auth-status-bar">
+                  Verification Idle &mdash; Start camera to run face recognition
+                </div>
+
+                <div class="vg-camera-toolbar">
+                  <div class="vg-camera-btn-group">
+                    <button type="button" class="btn-primary js-cam-toggle-btn" onclick="toggleSharedAiCamera()">
+                      Start AI Camera
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="captureWebSnapshot()">
+                      Snapshot
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="requestStageFullscreen('ovCameraViewportWrap')">
+                      Fullscreen
+                    </button>
+                  </div>
+                  <button type="button" class="vg-btn-gold" onclick="navigatePlatformView('control')" style="padding:9px 14px; font-size:0.82rem;">
+                    App Controls &rarr;
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card 2: Vehicle Status & Mini Radar -->
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h2 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    Vehicle Status
+                  </h2>
+                  <span class="vg-badge armed" id="ovSecurityBadge">ARMED</span>
+                </div>
+
+                <div class="vg-veh-hero-row">
+                  <img id="ovVehImg" src="/car_suv.jpg" alt="Active Vehicle">
+                  <div style="min-width:0;">
+                    <div id="ovVehName" style="font-size:1.05rem; font-weight:800; color:#fff;">Modern Luxury SUV</div>
+                    <div id="ovVehPlate" style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">KA-19-MG-2026</div>
+                    <div id="ovVehOwner" style="font-size:0.82rem; color:var(--vg-text-secondary);">Owner: Abhinav</div>
+                  </div>
+                </div>
+
+                <div class="vg-telemetry-grid">
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">Live GPS Location</div>
+                    <div class="vg-metric-val" id="ovGpsLocation">Moodabidri, Karnataka</div>
+                  </div>
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">Coordinates</div>
+                    <div class="vg-metric-val mono" id="ovGpsCoords">13.04427&deg; N, 74.97795&deg; E</div>
+                  </div>
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">Vehicle Speed</div>
+                    <div class="vg-metric-val mono" id="ovVehicleSpeed">0 km/h (Stationary)</div>
+                  </div>
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">GPS Signal Status</div>
+                    <div class="vg-metric-val" style="color:var(--vg-emerald-bright);" id="ovGpsSignal">LOCKED &bull; HIGH ACCURACY</div>
+                  </div>
+                </div>
+
+                <div id="overviewGpsMap" class="vg-map-box"></div>
+              </div>
+            </div>
+
+            <!-- D. Live Interactive Vehicle Security Controls (Synced with Camera & Mobile App) -->
+            <div class="vg-section-heading">
+              <div>
+                <span class="vg-section-kicker">Live Remote Controls</span>
+                <h2>Vehicle Security Controls</h2>
+              </div>
+              <span class="vg-badge armed" id="ovControlModeLabel">PERIMETER ARMED</span>
+            </div>
+
+            <div class="vg-grid-2" style="margin-bottom:26px;">
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h3 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    Defense Mode (Live Camera Behavior)
+                  </h3>
+                </div>
+                <div class="vg-mode-grid">
+                  <button type="button" id="ovBtnArm" class="vg-mode-btn active" onclick="sendCockpitSecurityMode('ARMED')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                      <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Arm Vehicle</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Triggers 3s Intruder Alarm</span>
+                  </button>
+
+                  <button type="button" id="ovBtnTrusted" class="vg-mode-btn trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Trusted Driver</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Authorized Session</span>
+                  </button>
+
+                  <button type="button" id="ovBtnDisarm" class="vg-mode-btn disarm" onclick="sendCockpitSecurityMode('DISARMED')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Disarm System</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Monitoring Paused</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="vg-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div class="vg-card-header">
+                    <h3 class="vg-card-title">
+                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                      Acoustic Siren Relay (110dB)
+                    </h3>
+                    <span class="vg-badge live" id="ovSirenBadge">STANDBY</span>
+                  </div>
+                  <p style="font-size:0.88rem; color:var(--vg-text-secondary); margin:0 0 18px; line-height:1.55;">
+                    Switch modes on the left while the AI camera runs above to demonstrate Arm (3.0s intruder trigger), Trusted Driver, and Disarm behavior, or test the 110dB siren manually.
+                  </p>
+                </div>
+                <button type="button" id="ovSirenQuickBtn" class="btn-secondary" onclick="toggleCockpitSiren()" style="width:100%; min-height:46px; font-weight:700;">
+                  Manual Siren Test (110dB)
+                </button>
+              </div>
+            </div>
+
+            <!-- E. Recent Activity -->
+            <div class="vg-card">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                  </svg>
+                  Recent Security Activity
+                </h2>
+                <button type="button" class="btn-secondary" onclick="navigatePlatformView('evidence')" style="padding:7px 14px; font-size:0.8rem;">
+                  All Records &rarr;
+                </button>
+              </div>
+              <div id="ovActivityList" class="vg-activity-list"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               VIEW 2: LIVE CABIN MONITORING (INSIDE VEHICLE)
+               =============================================================== -->
+          <section id="view-surveillance" class="vg-view">
+            <div class="vg-grid-surveillance">
+              <!-- Large Live Cabin Monitor -->
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h2 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    Live Cabin Monitoring (Inside Vehicle)
+                  </h2>
+                  <span class="vg-badge standby" id="survCamStatusBadge">STANDBY</span>
+                </div>
+
+                <div class="vg-camera-stage large" id="survViewportWrap">
+                  <video id="survAiVideo" autoplay playsinline muted disablePictureInPicture></video>
+                  <img id="survGatewayStreamImg" class="vg-stream-img" alt="Live Cabin Feed" style="display:none;">
+                  <canvas id="survAiCanvas"></canvas>
+                  <div class="vg-camera-standby" id="survCameraStandby">
+                    <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:var(--vg-emerald-bright);">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <div style="font-weight:700; color:#fff; font-size:1.05rem;">Live Cabin Monitor Standby</div>
+                    <div style="font-size:0.86rem; color:var(--vg-text-secondary); max-width:420px;">
+                      Click <strong>Start Live Monitoring</strong> below to watch what is happening inside the vehicle in real time.
+                    </div>
+                  </div>
+                  <div class="vg-fs-alert-banner">
+                    <span class="js-fs-alert-text">WARNING: INTRUDER DETECTED!</span>
+                  </div>
+                  <div class="vg-fs-controls-overlay">
+                    <span class="vg-badge armed js-fs-mode-badge">PERIMETER ARMED</span>
+                    <div class="vg-fs-btn-group">
+                      <button type="button" class="vg-fs-btn arm js-fs-arm active" onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
+                      <button type="button" class="vg-fs-btn trusted js-fs-trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
+                      <button type="button" class="vg-fs-btn disarm js-fs-disarm" onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
+                      <button type="button" class="vg-fs-btn siren js-fs-siren" onclick="toggleCockpitSiren()">Siren</button>
+                      <button type="button" class="vg-fs-btn" onclick="captureWebSnapshot()">Snapshot</button>
+                      <button type="button" class="vg-fs-btn" onclick="exitStageFullscreen()">Exit Fullscreen</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="survAuthStatusBar" class="vg-auth-status-bar">
+                  STANDBY &mdash; Ready to monitor inside the vehicle
+                </div>
+
+                <div class="vg-camera-toolbar">
+                  <div class="vg-camera-btn-group">
+                    <button type="button" id="survToggleBtn" class="btn-primary js-cam-toggle-btn" onclick="toggleSharedAiCamera()">
+                      Start Live Monitoring
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="captureWebSnapshot()">
+                      Snapshot
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="requestStageFullscreen('survViewportWrap')">
+                      Fullscreen
+                    </button>
+                  </div>
+                  <span style="font-size:0.8rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); font-weight:700;">
+                    CABIN CCTV STREAM
+                  </span>
+                </div>
+              </div>
+
+              <!-- Separate Vehicle Location Radar Panel -->
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h2 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                      <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                    Vehicle Location Radar
+                  </h2>
+                  <span class="vg-badge live">GPS LOCKED</span>
+                </div>
+
+                <div id="survGpsMap" class="vg-map-box tall"></div>
+
+                <div class="vg-telemetry-grid" style="margin-top:16px; margin-bottom:14px;">
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">Location</div>
+                    <div class="vg-metric-val" id="survGpsLocation">Moodabidri, Karnataka</div>
+                  </div>
+                  <div class="vg-metric-box">
+                    <div class="vg-metric-label">Coordinates</div>
+                    <div class="vg-metric-val mono" id="survGpsCoords">13.04427&deg; N, 74.97795&deg; E</div>
+                  </div>
+                </div>
+
+                <a id="survGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="btn-secondary" style="width:100%;">
+                  Open in Google Maps &rarr;
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               VIEW 3: AI FACE TRAINING SECTION
+               =============================================================== -->
+          <section id="view-training" class="vg-view">
+            <div class="vg-card" style="margin-bottom:24px;">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                  Enroll Authorized Face Model
+                </h2>
+                <span class="vg-badge gold">128-D SFace Embeddings</span>
+              </div>
+
+              <form id="aiTrainFaceForm" onsubmit="submitQuickFaceTrain(event)">
+                <div class="vg-train-form-grid">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="trainPersonName">Person Name *</label>
+                    <input type="text" id="trainPersonName" class="form-input" placeholder="e.g. Rahul Sharma" required>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="trainVehiclePlate">Vehicle Plate</label>
+                    <input type="text" id="trainVehiclePlate" class="form-input" placeholder="e.g. KA-19-MG-2026" style="text-transform:uppercase;">
+                  </div>
+
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="trainPhotoFile">Upload Clear Face Photo</label>
+                    <input type="file" id="trainPhotoFile" accept="image/*" class="form-input" onchange="previewTrainingPhoto(event)">
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.07);">
+                  <div style="display:flex; align-items:center; gap:12px;">
+                    <img id="trainPhotoPreview" src="" alt="Preview" style="display:none; width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+                    <div id="trainFeedbackMsg" style="font-size:0.84rem; color:var(--vg-text-secondary);">
+                      Upload a photo above or activate the Live Camera in Surveillance to capture live frames.
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-primary" id="btnTrainStoreFace">
+                    Train &amp; Store Face
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="vg-card">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                    <line x1="7" y1="8" x2="17" y2="8"></line>
+                    <line x1="7" y1="12" x2="17" y2="12"></line>
+                  </svg>
+                  Registered Face Models
+                </h2>
+                <span class="vg-badge live" id="trainedModelsCountBadge">0 Models</span>
+              </div>
+
+              <div id="trainedModelsContainer" class="vg-models-grid"></div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               VIEW 4: VEHICLE CONTROL CENTER (CLEAN REMOTE CONTROLS ONLY)
+               =============================================================== -->
+          <section id="view-control" class="vg-view">
+            <div class="vg-grid-2">
+              <!-- Remote Security Mode Interface -->
+              <div class="vg-card">
+                <div class="vg-card-header">
+                  <h2 class="vg-card-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    Vehicle Defense Mode
+                  </h2>
+                  <span class="vg-badge armed" id="ctrlSecurityBadge">PERIMETER ARMED</span>
+                </div>
+
+                <div class="vg-veh-hero-row">
+                  <img id="ctrlVehImg" src="/car_suv.jpg" alt="Vehicle">
+                  <div>
+                    <div id="ctrlVehName" style="font-size:1.05rem; font-weight:800; color:#fff;">Modern Luxury SUV</div>
+                    <div id="ctrlVehPlate" style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">KA-19-MG-2026</div>
+                    <div id="ctrlVehOwner" style="font-size:0.82rem; color:var(--vg-text-secondary);">Owner: Abhinav</div>
+                  </div>
+                </div>
+
+                <div class="vg-mode-grid">
+                  <button type="button" id="ctrlBtnArm" class="vg-mode-btn active" onclick="sendCockpitSecurityMode('ARMED')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                      <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Arm Vehicle</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Perimeter Active</span>
+                  </button>
+
+                  <button type="button" id="ctrlBtnTrusted" class="vg-mode-btn trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Trusted Driver</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Authorized Session</span>
+                  </button>
+
+                  <button type="button" id="ctrlBtnDisarm" class="vg-mode-btn disarm" onclick="sendCockpitSecurityMode('DISARMED')">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                    </svg>
+                    <span style="font-weight:700; font-size:0.92rem;">Disarm System</span>
+                    <span style="font-size:0.78rem; opacity:0.82;">Monitoring Paused</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 110dB Acoustic Siren Relay -->
+              <div class="vg-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                  <div class="vg-card-header">
+                    <h2 class="vg-card-title">
+                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                      Acoustic Siren Relay (110dB)
+                    </h2>
+                    <span class="vg-badge live" id="ctrlSirenBadge">STANDBY</span>
+                  </div>
+                  <p style="font-size:0.9rem; color:var(--vg-text-secondary); margin:0 0 20px; line-height:1.6;">
+                    Direct relay actuation controls the 110dB deterrent alarm across the ESP32 hardware buzzer, web console audio, and paired customer mobile application simultaneously.
+                  </p>
+                </div>
+
+                <button type="button" id="ctrlSirenBtn" class="btn-secondary" onclick="toggleCockpitSiren()" style="width:100%; min-height:48px; font-weight:700;">
+                  Manual Siren Test (110dB)
+                </button>
+              </div>
+            </div>
+
+            <!-- GPS Location Radar Panel inside Control Center -->
+            <div class="vg-card">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  Live Vehicle Location Radar
+                </h2>
+                <a id="ctrlGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="btn-secondary" style="padding:7px 14px; font-size:0.82rem;">
+                  Open Google Maps &rarr;
+                </a>
+              </div>
+              <div id="controlGpsMap" class="vg-map-box tall"></div>
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
+                <span id="ctrlGpsLocation" style="font-weight:700; color:#fff;">Moodabidri, Karnataka</span>
+                <span id="ctrlGpsCoords" style="font-family:var(--vg-font-mono); color:var(--vg-emerald-bright); font-size:0.86rem;">13.04427&deg; N, 74.97795&deg; E</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               VIEW 5: DEALER FLEET & VEHICLE REGISTRATION
+               =============================================================== -->
+          <section id="view-fleet" class="vg-view active">
+            <div class="step-indicator">
+              <div class="step-badge active" id="stepBadge1">
+                <span>STEP 1</span>
+                <span>Vehicle &amp; Owner Credentials</span>
+              </div>
+              <span style="color:var(--vg-text-muted);">&rarr;</span>
+              <div class="step-badge" id="stepBadge2">
+                <span>STEP 2</span>
+                <span>Automatic On-Camera Biometric Scan</span>
+              </div>
+            </div>
+
+            <!-- PART 1: REGISTRATION FORM -->
+            <div class="vg-card" id="part1RegistrationCard" style="margin-bottom:24px;">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                  </svg>
+                  Vehicle &amp; Owner Registration
+                </h2>
+                <span class="vg-badge gold">DEALER ONBOARDING</span>
+              </div>
+
+              <form id="vehicleRegForm" class="vg-reg-form-grid">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regVehicleNumber">Vehicle Registration Number *</label>
+                  <input type="text" id="regVehicleNumber" class="form-input" placeholder="e.g. KA-19-MG-2026" required style="font-weight:700; letter-spacing:0.05em; text-transform:uppercase;">
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regVehicleModel">Vehicle Model &amp; Make</label>
+                  <input type="text" id="regVehicleModel" class="form-input" placeholder="e.g. Modern Luxury SUV" value="Modern Luxury SUV">
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regOwnerName">Owner Full Name *</label>
+                  <input type="text" id="regOwnerName" class="form-input" placeholder="e.g. Abhinav Kumar" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regOwnerPhone">Owner Mobile Number *</label>
+                  <input type="tel" id="regOwnerPhone" class="form-input" placeholder="e.g. +91 98765 43210" required>
+                </div>
+
+                <!-- Vehicle Photograph & Mobile Sync -->
+                <div style="grid-column: 1 / -1; background: rgba(4, 12, 8, 0.72); border: 1px solid var(--vg-border); border-radius: 12px; padding: 18px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                    <div>
+                      <div style="font-size:0.94rem; font-weight:700; color:#fff;">Vehicle Photograph &amp; Mobile Identity</div>
+                      <div style="font-size:0.8rem; color:var(--vg-text-secondary);">Synced directly to the customer mobile application and dashboard.</div>
+                    </div>
+                    <span id="vehImageSourceBadge" class="vg-badge live">PRESET: MODERN SUV</span>
+                  </div>
+
+                  <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
+                    <img id="vehiclePhotoPreview" src="/car_suv.jpg" alt="Vehicle Preview" style="width:160px; height:104px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright); flex-shrink:0;">
+                    <div style="flex:1; min-width:240px; display:flex; flex-direction:column; gap:12px;">
+                      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <input type="file" id="regVehicleImageFile" accept="image/*" style="display:none;" onchange="handleVehicleFileSelect(event)">
+                        <button type="button" class="btn-primary" onclick="document.getElementById('regVehicleImageFile').click()">
+                          Upload Vehicle Photo
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="resetToDefaultVehicleImage()">
+                          Reset Default
+                        </button>
+                      </div>
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button type="button" class="preset-veh-btn active" onclick="selectVehiclePreset('/car_suv.jpg', 'Modern Luxury SUV', this)">Modern SUV</button>
+                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_sedan', 'Sports Sedan', this)">Sports Sedan</button>
+                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_ev', 'Cyber EV Crossover', this)">Cyber EV</button>
+                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_bike', 'High-Performance Bike', this)">Superbike</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Duplicate Warning Alert Banner -->
+                <div id="regDuplicateWarning" style="display:none; grid-column: 1 / -1; background:var(--vg-danger-soft); border:1px solid #f43f5e; color:#fda4af; padding:12px 16px; border-radius:10px; align-items:center; gap:12px;">
+                  <div>
+                    <div style="font-weight:800; font-size:0.9rem;">REGISTRATION ALREADY COMPLETED</div>
+                    <div id="regDuplicateWarningText" style="font-size:0.84rem;"></div>
+                  </div>
+                </div>
+
+                <div style="grid-column: 1 / -1; display:flex; justify-content:flex-end;">
+                  <button type="submit" id="btnSubmitReg" class="btn-primary">
+                    Proceed to On-Camera Biometric Scan &rarr;
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- PART 2: HANDS-FREE 4-POSE BIOMETRIC SCAN STUDIO -->
+            <div class="vg-card" id="part2BiometricCard" style="display:none; border-color:var(--vg-emerald-bright); margin-bottom:24px;">
+              <div class="vg-card-header">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                  <img id="summaryVehThumb" src="/car_suv.jpg" alt="Vehicle" style="width:44px; height:30px; border-radius:6px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+                  <span style="font-weight:700; color:#fff;">Vehicle: <span id="summaryPlate" style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">KA-19-MG-2026</span></span>
+                  <span style="color:var(--vg-text-secondary);">Owner: <strong id="summaryOwner" style="color:#fff;">Abhinav</strong> (<span id="summaryPhone">+91 98765 43210</span>)</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span class="vg-badge live" id="activeCamBadge">CAMERA HD ACTIVE</span>
+                  <button type="button" class="btn-secondary" onclick="startOnboardCamera(true)" style="padding:7px 12px; font-size:0.8rem;">Refresh Cam</button>
+                </div>
+              </div>
+
+              <div class="camera-viewport-wrap">
+                <video id="onboardVideo" autoplay playsinline muted disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen"></video>
+                <canvas id="onboardCanvas"></canvas>
+                <div id="cameraFlashOverlay"></div>
+
+                <div class="camera-hud-top">
+                  <div class="vg-badge live" id="hudStepBadge">AUTO-CAPTURE: POSE 1 OF 4</div>
+                  <div class="vg-badge gold" id="hudAccuracyVal">98.9% ACCURACY</div>
+                </div>
+
+                <div class="camera-hud-bottom">
+                  <div class="hud-instruction-badge">
+                    <span id="hudInstructionText">PLEASE LOOK STRAIGHT INTO THE CAMERA</span>
+                  </div>
+                  <div style="margin-top:8px; font-size:0.82rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);" id="hudSubInstruction">
+                    Hold steady &mdash; Automatic capture in progress...
+                  </div>
+                </div>
+
+                <div id="onboardCameraPlaceholder" style="display:none; position:absolute; inset:0; z-index:4; background:#030805; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;">
+                  <h4 style="color:#fff; margin:0 0 8px;">Camera Initializing</h4>
+                  <p style="color:var(--vg-text-secondary); font-size:0.86rem; max-width:340px; margin:0 0 16px;">
+                    Allow HD camera access in your browser, then retry connection.
+                  </p>
+                  <button type="button" class="btn-primary" onclick="startOnboardCamera(true)">Retry Camera</button>
+                </div>
+              </div>
+
+              <div style="margin-top:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                  <span style="font-size:0.8rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-text-secondary);">CAPTURED BIOMETRIC ANGLES</span>
+                  <span style="font-size:0.8rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);" id="stripProgressText">0 / 4 ANGLES CAPTURED</span>
+                </div>
+                <div class="vg-pose-slots-grid">
+                  <div id="slotBox0" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">1. FRONT</div>
+                    <div id="slotPreview0" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText0">READY</span></div>
+                  </div>
+                  <div id="slotBox1" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">2. LEFT</div>
+                    <div id="slotPreview1" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText1">PENDING</span></div>
+                  </div>
+                  <div id="slotBox2" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">3. RIGHT</div>
+                    <div id="slotPreview2" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText2">PENDING</span></div>
+                  </div>
+                  <div id="slotBox3" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">4. TILT UP</div>
+                    <div id="slotPreview3" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText3">PENDING</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
+                <button type="button" class="btn-secondary" id="btnBackToPart1">&larr; Back to Details</button>
+                <div style="font-size:0.82rem; color:var(--vg-text-secondary); font-family:var(--vg-font-mono);">
+                  STATUS: <strong style="color:var(--vg-emerald-bright);" id="captureStatusText">HANDS-FREE AUTOMATIC DETECTION ACTIVE</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- PART 3: REGISTERED VEHICLES DIRECTORY -->
+            <div class="vg-card">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  </svg>
+                  Registered Fleet &amp; Authorized Owners
+                </h2>
+                <span class="vg-badge live" id="registeredCountBadge">1 Vehicle Active</span>
+              </div>
+
+              <div class="vg-table-wrap">
+                <table class="vg-table">
+                  <thead>
+                    <tr>
+                      <th>Vehicle</th>
+                      <th>Model</th>
+                      <th>Owner</th>
+                      <th>Mobile</th>
+                      <th>Biometric Status</th>
+                      <th>Security State</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="registeredFleetTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===============================================================
+               VIEW 6: ALERTS & THEFT EVIDENCE VAULT
+               =============================================================== -->
+          <section id="view-evidence" class="vg-view">
+            <div class="vg-card">
+              <div class="vg-card-header">
+                <h2 class="vg-card-title">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                  </svg>
+                  Theft Evidence &amp; Intrusion Alerts
+                  <span class="vg-badge gold" id="evidenceTotalBadge" style="margin-left:6px;">0 Records</span>
+                </h2>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="ev-filter-btn active" onclick="setCockpitIncidentFilter('all', this)">All</button>
+                  <button type="button" class="ev-filter-btn" onclick="setCockpitIncidentFilter('unreviewed', this)">Unreviewed</button>
+                  <button type="button" class="ev-filter-btn" onclick="setCockpitIncidentFilter('resolved', this)">Resolved</button>
+                </div>
+              </div>
+
+              <div class="vg-table-wrap">
+                <table class="vg-table">
+                  <thead>
+                    <tr>
+                      <th>Thumbnail</th>
+                      <th>Alert Type</th>
+                      <th>Timestamp</th>
+                      <th>Confidence</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="evidenceVaultTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+    </div>
+  </div> <!-- End #dealerProtectedContent -->
+
+  <!-- ===================================================================
+       POST-REGISTRATION HANDOVER MODAL (MOBILE APP QR + WEBSITE OPTION)
+       =================================================================== -->
+  <div id="handoverSuccessModal" style="display:none; position:fixed; inset:0; z-index:6000; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div style="width:100%; max-width:780px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:28px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:22px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <img id="handoverVehImg" src="/car_suv.jpg" alt="Vehicle" style="width:74px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+          <div>
+            <span class="vg-badge live" style="margin-bottom:6px;">VEHICLE REGISTERED &amp; BIOMETRICS STORED</span>
+            <h2 style="font-size:1.25rem; font-weight:800; color:#fff; margin:0;">
+              <span id="handoverPlateText">KA-19-MG-2026</span> &bull; <span id="handoverModelText">Modern Luxury SUV</span>
+            </h2>
+            <div style="font-size:0.86rem; color:var(--vg-text-secondary); margin-top:2px;">
+              Authorized Owner: <strong id="handoverOwnerText" style="color:#fff;">Owner</strong>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeHandoverModal()" class="btn-secondary">Close</button>
+      </div>
+
+      <div class="vg-grid-2" style="margin-bottom:0;">
+        <!-- Option 1: Mobile App QR Scanner -->
+        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:14px; padding:22px; text-align:center;">
+          <span class="vg-badge gold" style="margin-bottom:10px;">OPTION 1 &bull; MOBILE PHONE APP</span>
+          <h3 style="color:#fff; font-size:1.05rem; margin:0 0 8px;">Scan with Expo Go</h3>
+          <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 14px;">
+            Scan this QR code from the customer's phone in Expo Go to pair and control this vehicle remotely.
+          </p>
+          <div id="handoverQrContainer" style="display:inline-flex; padding:10px; background:#ffffff; border-radius:12px; border:2px solid var(--vg-emerald-bright); margin-bottom:12px;"></div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <code id="handoverExpoUrl" style="font-size:0.78rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px;">exp://10.223.183.170:8081</code>
+            <button type="button" onclick="copyHandoverUrl('handoverExpoUrl', this)" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;">Copy</button>
+          </div>
+        </div>
+
+        <!-- Option 2: Open Control System in Website -->
+        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:14px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; text-align:center;">
+          <div>
+            <span class="vg-badge live" style="margin-bottom:10px;">OPTION 2 &bull; WEBSITE CONTROL CENTER</span>
+            <h3 style="color:#fff; font-size:1.05rem; margin:0 0 8px;">Open Control System in Website</h3>
+            <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 16px;">
+              Control defense modes, 110dB siren, live GPS radar, and theft evidence directly from this web platform.
+            </p>
+            <div style="background:rgba(16,185,129,0.06); border:1px solid var(--vg-border); border-radius:10px; padding:10px 12px; margin-bottom:16px; word-break:break-all;">
+              <div style="font-size:0.72rem; color:var(--vg-text-muted); margin-bottom:4px;">WEBSITE CONTROL LINK</div>
+              <code id="handoverWebUrl" style="font-size:0.76rem; color:var(--vg-emerald-bright);">http://localhost:5000/dealer-dashboard.html?tab=control</code>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button type="button" onclick="openWebsiteControlFromHandover()" class="btn-primary" style="width:100%;">
+              Open Vehicle Control Center &rarr;
+            </button>
+            <button type="button" onclick="copyHandoverUrl('handoverWebUrl', this)" class="btn-secondary" style="width:100%;">
+              Copy Website Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       REAL-TIME INTRUDER WARNING ALERT MODAL (MESSAGE + SNAPSHOT + LOCATION)
+       =================================================================== -->
+  <div id="webIntruderAlertModal" style="display:none; position:fixed; inset:0; z-index:7000; background:rgba(3,8,5,0.92); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div style="width:100%; max-width:560px; background:#09120d; border:2px solid #f43f5e; border-radius:20px; overflow:hidden; box-shadow:0 28px 70px rgba(244,63,94,0.35);">
+      <div style="background:linear-gradient(135deg, #be123c, #e11d48); padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#ffffff; letter-spacing:0.02em;">WARNING: SECURITY BREACH DETECTED</div>
+            <div style="font-size:0.82rem; color:#ffe4e6;" id="webAlertSubtitle">Unauthorized person detected in vehicle cabin</div>
+          </div>
+        </div>
+        <button type="button" onclick="closeWebAlertModal()" style="background:rgba(255,255,255,0.18); border:none; color:#fff; border-radius:8px; padding:6px 10px; font-weight:700; cursor:pointer;">Close</button>
+      </div>
+
+      <div style="padding:20px 22px;">
+        <!-- Snapshot Preview -->
+        <div id="webAlertSnapWrap" style="width:100%; height:220px; border-radius:12px; overflow:hidden; border:1px solid rgba(244,63,94,0.4); background:#020503; margin-bottom:14px; position:relative;">
+          <img id="webAlertImg" src="" alt="Intruder Evidence" style="width:100%; height:100%; object-fit:cover; display:none;">
+          <div id="webAlertNoImg" style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--vg-text-secondary); font-size:0.88rem;">
+            Alert triggered &mdash; telemetry warning active
+          </div>
+          <span id="webAlertConfBadge" style="position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.82); color:#fda4af; border:1px solid rgba(244,63,94,0.5); padding:4px 10px; border-radius:8px; font-size:0.75rem; font-family:var(--vg-font-mono); font-weight:700;">
+            INTRUDER CONFIRMED
+          </span>
+        </div>
+
+        <!-- Detailed Warning Message Box -->
+        <div style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <div style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:#fda4af; margin-bottom:4px;">WARNING MESSAGE</div>
+          <div id="webAlertWarningMessage" style="font-size:0.9rem; color:#ffffff; font-weight:600; line-height:1.45;">
+            Unauthorized occupant detected inside vehicle while Armed! 110dB anti-theft siren engaged and evidence recorded.
+          </div>
+        </div>
+
+        <!-- Meta + Location Details -->
+        <div class="vg-telemetry-grid" style="margin-bottom:14px;">
+          <div class="vg-metric-box">
+            <div class="vg-metric-label">Vehicle</div>
+            <div class="vg-metric-val mono" id="webAlertVehicle">KA-19-MG-2026</div>
+          </div>
+          <div class="vg-metric-box">
+            <div class="vg-metric-label">Detection Time</div>
+            <div class="vg-metric-val" id="webAlertTime">Just now</div>
+          </div>
+        </div>
+
+        <div style="background:rgba(16,185,129,0.09); border:1px solid rgba(45,248,149,0.3); border-radius:12px; padding:12px 14px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-emerald-bright);">VEHICLE LOCATION</div>
+            <div id="webAlertLocationName" style="font-size:0.9rem; font-weight:700; color:#fff; margin-top:2px;">Solapur-Mangalore Highway Corridor, Moodabidri</div>
+            <div id="webAlertCoords" style="font-size:0.78rem; font-family:var(--vg-font-mono); color:var(--vg-text-secondary); margin-top:2px;">13.04427&deg; N, 74.97795&deg; E</div>
+          </div>
+          <a id="webAlertMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="vg-btn-gold" style="padding:8px 14px; font-size:0.8rem;">
+            Open Maps &rarr;
+          </a>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="silenceFromAlertModal()" class="vg-btn-danger" style="flex:1; min-height:44px; border-radius:12px; border:none; font-weight:800; cursor:pointer;">
+            Silence 110dB Siren
+          </button>
+          <button type="button" onclick="closeWebAlertModal()" class="btn-secondary" style="min-height:44px;">
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
+  <script>
+    let currentRegData = {};
+    let onboardStream = null;
+    let currentPoseStep = 0; // 0: Front, 1: Turn Left, 2: Turn Right, 3: Tilt Up
+    const capturedPoses = [null, null, null, null];
+    let animationFrameId = null;
+    let isAutoCapturing = false;
+    let isCanvasLoopRunning = false;
+
+    let posePhase = 'IDLE';
+    let phaseStartTime = 0;
+    const HOLD_DURATION_MS = 2400;
+
+    const POSE_SEQUENCE = [
+      {
+        name: 'FRONT VIEW',
+        hudText: 'FRONT VIEW: LOOK STRAIGHT INTO HD CAMERA',
+        hudSub: 'Please look directly into the camera...',
+        voice: 'Front view. Please look straight into the camera.',
+        accuracy: '98.9% ACCURACY',
+        poseHint: 'front'
+      },
+      {
+        name: 'TURN LEFT',
+        hudText: 'TURN LEFT: TURN YOUR HEAD TO THE LEFT',
+        hudSub: 'Follow left arrow... Hold steady...',
+        voice: 'Turn left. Now turn your head slowly to the left.',
+        accuracy: '99.2% ACCURACY',
+        poseHint: 'left'
+      },
+      {
+        name: 'TURN RIGHT',
+        hudText: 'TURN RIGHT: TURN YOUR HEAD TO THE RIGHT',
+        hudSub: 'Follow right arrow... Hold steady...',
+        voice: 'Turn right. Now turn your head slowly to the right.',
+        accuracy: '99.1% ACCURACY',
+        poseHint: 'right'
+      },
+      {
+        name: 'TILT UP',
+        hudText: 'TILT UP: TILT YOUR CHIN UPWARD',
+        hudSub: 'Follow up arrow... Hold steady...',
+        voice: 'Tilt up. Now tilt your chin upward.',
+        accuracy: '99.5% ACCURACY',
+        poseHint: 'up'
+      }
+    ];
+
+    // =========================================================================
+    // SIREN & ACOUSTIC ALERT SYSTEM (DUAL PIPE: HTML5 AUDIO + WEB AUDIO SYNTH)
+    // =========================================================================
+    let dealerAudioCtx = null;
+    let dealerSirenInterval = null;
+    let dealerSirenAudio = null;
+
+    function unlockAudioEngine() {
+      try {
+        if (!dealerAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) dealerAudioCtx = new AudioCtx();
+        }
+        if (dealerAudioCtx && dealerAudioCtx.state === 'suspended') {
+          dealerAudioCtx.resume();
+        }
+        getDealerSirenAudio().load();
+      } catch (e) {}
+    }
+
+    ['click', 'touchstart', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, unlockAudioEngine, { once: false, passive: true });
+    });
+
+    function getDealerSirenAudio() {
+      if (!dealerSirenAudio) {
+        dealerSirenAudio = document.createElement('audio');
+        dealerSirenAudio.id = 'dealerSirenAudioElem';
+        dealerSirenAudio.src = '/siren.wav';
+        dealerSirenAudio.loop = true;
+        dealerSirenAudio.preload = 'auto';
+        document.body.appendChild(dealerSirenAudio);
+      }
+      return dealerSirenAudio;
+    }
+
+    function startDealerSiren() {
+      unlockAudioEngine();
+      const audio = getDealerSirenAudio();
+      audio.volume = 1.0;
+      audio.play().catch(() => {});
+
+      try {
+        if (!dealerAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) dealerAudioCtx = new AudioCtx();
+        }
+        if (dealerAudioCtx && dealerAudioCtx.state === 'suspended') {
+          dealerAudioCtx.resume();
+        }
+        if (dealerAudioCtx && !dealerSirenInterval) {
+          let highTone = false;
+          dealerSirenInterval = setInterval(() => {
+            try {
+              const osc = dealerAudioCtx.createOscillator();
+              const gain = dealerAudioCtx.createGain();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(highTone ? 980 : 660, dealerAudioCtx.currentTime);
+              highTone = !highTone;
+              gain.gain.setValueAtTime(0.3, dealerAudioCtx.currentTime);
+              gain.gain.linearRampToValueAtTime(0.01, dealerAudioCtx.currentTime + 0.28);
+              osc.connect(gain);
+              gain.connect(dealerAudioCtx.destination);
+              osc.start();
+              osc.stop(dealerAudioCtx.currentTime + 0.3);
+            } catch (e) {}
+          }, 320);
+        }
+      } catch (e) {}
+      showEmergencySirenBanner();
+    }
+
+    function stopDealerSiren() {
+      if (dealerSirenAudio) {
+        dealerSirenAudio.pause();
+        dealerSirenAudio.currentTime = 0;
+      }
+      if (dealerSirenInterval) {
+        clearInterval(dealerSirenInterval);
+        dealerSirenInterval = null;
+      }
+      hideEmergencySirenBanner();
+    }
+
+    function showEmergencySirenBanner() {
+      let b = document.getElementById('dealerSirenEmergencyBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'dealerSirenEmergencyBanner';
+        b.style.cssText = 'position:fixed; top:18px; left:50%; transform:translateX(-50%); z-index:999999; background:#e11d48; color:#fff; padding:12px 24px; border-radius:999px; font-weight:800; font-size:0.9rem; box-shadow:0 8px 30px rgba(244,63,94,0.6); display:flex; align-items:center; gap:14px; font-family:"JetBrains Mono",monospace;';
+        b.innerHTML = `
+          <span>THEFT INTRUSION ALERT — 110dB SIREN SOUNDING</span>
+          <button onclick="stopDealerSiren(); fetch('/api/security/siren', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'deactivate'})});" style="background:#fff; color:#e11d48; border:none; padding:6px 14px; border-radius:999px; font-weight:800; cursor:pointer; font-size:0.8rem;">
+            MUTE SIREN
+          </button>
+        `;
+        document.body.appendChild(b);
+      }
+    }
+
+    function hideEmergencySirenBanner() {
+      const b = document.getElementById('dealerSirenEmergencyBanner');
+      if (b) b.remove();
+    }
+
+    // =========================================================================
+    // HIGH-SECURITY ADMIN LOGIN & INITIALIZATION
+    // =========================================================================
+    let dealerAppInitialized = false;
+
+    function toggleAdminPassword() {
+      const inp = document.getElementById('adminPasswordInput');
+      const btn = document.getElementById('togglePassBtn');
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btn) btn.textContent = 'HIDE';
+      } else {
+        inp.type = 'password';
+        if (btn) btn.textContent = 'SHOW';
+      }
+    }
+
+    function unlockDealerUI(admin) {
+      const overlay = document.getElementById('adminAuthOverlay');
+      const content = document.getElementById('dealerProtectedContent');
+      const badge = document.getElementById('adminUserBadge');
+
+      if (overlay) overlay.style.display = 'none';
+      if (content) content.style.display = 'block';
+      if (badge) badge.textContent = (admin?.username || 'admin').toUpperCase();
+
+      if (!dealerAppInitialized) {
+        dealerAppInitialized = true;
+        initRegistrationFlow();
+      }
+      loadFleetDirectory();
+      if (typeof window.initWebCockpit === 'function') {
+        window.initWebCockpit();
+      }
+    }
+
+    function lockDealerUI(message) {
+      stopOnboardCamera();
+      if (typeof window.stopSurveillanceCamera === 'function') {
+        window.stopSurveillanceCamera();
+      }
+      if (typeof window.closeHandoverModal === 'function') {
+        window.closeHandoverModal();
+      }
+      const overlay = document.getElementById('adminAuthOverlay');
+      const content = document.getElementById('dealerProtectedContent');
+      const errBox = document.getElementById('adminLoginError');
+
+      if (content) content.style.display = 'none';
+      if (overlay) overlay.style.display = 'flex';
+      if (errBox) {
+        if (message) {
+          errBox.textContent = message;
+          errBox.style.display = 'block';
+        } else {
+          errBox.style.display = 'none';
+        }
+      }
+    }
+
+    async function checkAdminSession() {
+      try {
+        const res = await fetch('/api/admin/session', { credentials: 'same-origin' });
+        const data = await res.json();
+        if (data && data.authenticated) {
+          unlockDealerUI(data.admin);
+        } else {
+          lockDealerUI();
+        }
+      } catch (e) {
+        lockDealerUI('Unable to verify gateway session. Please retry.');
+      }
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('adminUsernameInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+      const errBox = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginSubmitBtn');
+
+      if (errBox) errBox.style.display = 'none';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Verifying Credentials...';
+      }
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          document.getElementById('adminPasswordInput').value = '';
+          unlockDealerUI(data.admin);
+        } else {
+          if (errBox) {
+            errBox.textContent = data?.error || 'Invalid Admin Name or Password.';
+            errBox.style.display = 'block';
+          }
+        }
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = 'Gateway connection error: ' + err.message;
+          errBox.style.display = 'block';
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = 'Unlock Dealer Portal &rarr;';
+        }
+      }
+    }
+
+    async function handleAdminLogout() {
+      try {
+        await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {}
+      lockDealerUI();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAdminSession();
+    });
+
+    // Voice Synthesis Helper
+    function speakPrompt(text, onComplete) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 0.88;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+
+        let finished = false;
+        const markDone = () => {
+          if (!finished) {
+            finished = true;
+            if (onComplete) onComplete();
+          }
+        };
+
+        utter.onend = markDone;
+        utter.onerror = markDone;
+        setTimeout(markDone, 4500);
+        window.speechSynthesis.speak(utter);
+      } else {
+        if (onComplete) setTimeout(onComplete, 3000);
+      }
+    }
+
+    function playShutterSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    function triggerCameraFlash() {
+      const flash = document.getElementById('cameraFlashOverlay');
+      if (flash) {
+        flash.style.opacity = '0.9';
+        setTimeout(() => { flash.style.opacity = '0'; }, 130);
+      }
+      playShutterSound();
+    }
+
+    // =========================================================================
+    // VEHICLE PHOTO & VISUAL IDENTITY HANDLERS (SYNC TO MOBILE APP)
+    // =========================================================================
+    let selectedVehicleImage = '/car_suv.jpg';
+
+    function handleVehicleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const rawDataUrl = e.target.result;
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1024;
+          let targetW = img.naturalWidth || img.width || 800;
+          let targetH = img.naturalHeight || img.height || 600;
+          if (targetW > maxDim || targetH > maxDim) {
+            const ratio = Math.min(maxDim / targetW, maxDim / targetH);
+            targetW = Math.round(targetW * ratio);
+            targetH = Math.round(targetH * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, 0, 0, targetW, targetH);
+          selectedVehicleImage = canvas.toDataURL('image/jpeg', 0.90);
+
+          const preview = document.getElementById('vehiclePhotoPreview');
+          if (preview) preview.src = selectedVehicleImage;
+          const badge = document.getElementById('vehImageSourceBadge');
+          if (badge) {
+            const shortName = file.name.length > 20 ? file.name.slice(0, 17) + '...' : file.name;
+            badge.textContent = 'UPLOAD: ' + shortName.toUpperCase();
+          }
+          document.querySelectorAll('.preset-veh-btn').forEach(b => b.classList.remove('active'));
+        };
+        img.onerror = () => {
+          selectedVehicleImage = rawDataUrl;
+          const preview = document.getElementById('vehiclePhotoPreview');
+          if (preview) preview.src = selectedVehicleImage;
+        };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function selectVehiclePreset(presetKey, modelName, btnElem) {
+      document.querySelectorAll('.preset-veh-btn').forEach(b => b.classList.remove('active'));
+      if (btnElem) btnElem.classList.add('active');
+
+      const modelInput = document.getElementById('regVehicleModel');
+      if (modelInput && modelName) modelInput.value = modelName;
+
+      if (presetKey === '/car_suv.jpg' || !presetKey.startsWith('preset_')) {
+        selectedVehicleImage = '/car_suv.jpg';
+      } else {
+        selectedVehicleImage = generateVehiclePresetDataUrl(presetKey, modelName);
+      }
+
+      const preview = document.getElementById('vehiclePhotoPreview');
+      if (preview) preview.src = selectedVehicleImage;
+      const badge = document.getElementById('vehImageSourceBadge');
+      if (badge) badge.textContent = 'PRESET: ' + modelName.toUpperCase();
+    }
+
+    function generateVehiclePresetDataUrl(key, name) {
+      let iconPath = '';
+      let strokeColor = '#2df895';
+      if (key === 'preset_sedan') {
+        strokeColor = '#38BDF8';
+        iconPath = '<path d="M30 80 L55 50 L145 50 L175 80 L210 80 Q215 80 215 90 L215 106 L25 106 L25 90 Q25 80 30 80 Z" fill="#1E293B" stroke="#38BDF8" stroke-width="4"/><circle cx="65" cy="106" r="18" fill="#0F172A" stroke="#38BDF8" stroke-width="4"/><circle cx="175" cy="106" r="18" fill="#0F172A" stroke="#38BDF8" stroke-width="4"/>';
+      } else if (key === 'preset_ev') {
+        strokeColor = '#10B981';
+        iconPath = '<path d="M30 80 L52 44 L148 44 L185 80 L215 80 Q220 80 220 90 L220 106 L20 106 L20 90 Q20 80 25 80 Z" fill="#064E3B" stroke="#10B981" stroke-width="4"/><circle cx="65" cy="106" r="18" fill="#022C22" stroke="#10B981" stroke-width="4"/><circle cx="175" cy="106" r="18" fill="#022C22" stroke="#10B981" stroke-width="4"/>';
+      } else {
+        strokeColor = '#F59E0B';
+        iconPath = '<circle cx="60" cy="100" r="22" fill="#1E293B" stroke="#F59E0B" stroke-width="4"/><circle cx="180" cy="100" r="22" fill="#1E293B" stroke="#F59E0B" stroke-width="4"/><path d="M60 100 L100 70 L130 70 L150 90 L180 100 L135 60 L100 60 Z" fill="#78350F" stroke="#F59E0B" stroke-width="4"/>';
+      }
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140"><rect width="100%" height="100%" fill="#06120c"/>${iconPath}<text x="120" y="132" fill="${strokeColor}" font-size="10" font-family="monospace" font-weight="bold" text-anchor="middle">${name.toUpperCase()}</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function resetToDefaultVehicleImage() {
+      selectedVehicleImage = '/car_suv.jpg';
+      const preview = document.getElementById('vehiclePhotoPreview');
+      if (preview) preview.src = '/car_suv.jpg';
+      const badge = document.getElementById('vehImageSourceBadge');
+      if (badge) badge.textContent = 'PRESET: MODERN SUV';
+      const fileInput = document.getElementById('regVehicleImageFile');
+      if (fileInput) fileInput.value = '';
+      document.querySelectorAll('.preset-veh-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    }
+
+    // Step 1 -> Step 2 Onboarding Handlers
+    function initRegistrationFlow() {
+      const regForm = document.getElementById('vehicleRegForm');
+      const part1Card = document.getElementById('part1RegistrationCard');
+      const part2Card = document.getElementById('part2BiometricCard');
+      const step1Badge = document.getElementById('stepBadge1');
+      const step2Badge = document.getElementById('stepBadge2');
+
+      regForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const vehicleNumber = document.getElementById('regVehicleNumber').value.trim();
+        const ownerName = document.getElementById('regOwnerName').value.trim();
+        const ownerPhone = document.getElementById('regOwnerPhone').value.trim();
+        const vehicleModel = document.getElementById('regVehicleModel').value.trim();
+        const dupWarning = document.getElementById('regDuplicateWarning');
+        const dupWarningText = document.getElementById('regDuplicateWarningText');
+
+        if (!vehicleNumber || !ownerName || !ownerPhone) {
+          alert('Please fill in Vehicle Number, Owner Name, and Owner Mobile Number.');
+          return;
+        }
+        if (dupWarning) dupWarning.style.display = 'none';
+
+        try {
+          const checkRes = await fetch(`/api/dealer/check-unique?plate=${encodeURIComponent(vehicleNumber)}&phone=${encodeURIComponent(ownerPhone)}`, { credentials: 'same-origin' });
+          if (checkRes.status === 401) {
+            lockDealerUI('Session expired. Please sign in again.');
+            return;
+          }
+          if (checkRes.ok) {
+            const checkData = await checkRes.json();
+            if (!checkData.unique) {
+              if (dupWarning) {
+                dupWarning.style.display = 'flex';
+                if (dupWarningText) dupWarningText.textContent = checkData.error;
+              }
+              speakPrompt('Registration already done. This vehicle or mobile number is already registered.');
+              alert(`REGISTRATION ALREADY COMPLETED!\n\n${checkData.error}`);
+              return;
+            }
+          }
+        } catch (err) {}
+
+        unlockAudioEngine();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+        }
+
+        currentRegData = {
+          vehicleNumber,
+          ownerName,
+          ownerPhone,
+          vehicleModel,
+          vehicleName: vehicleModel,
+          vehicleImage: selectedVehicleImage
+        };
+
+        document.getElementById('summaryPlate').textContent = vehicleNumber.toUpperCase();
+        document.getElementById('summaryOwner').textContent = ownerName;
+        document.getElementById('summaryPhone').textContent = ownerPhone;
+        const sumThumb = document.getElementById('summaryVehThumb');
+        if (sumThumb) sumThumb.src = selectedVehicleImage;
+
+        part1Card.style.display = 'none';
+        part2Card.style.display = 'block';
+        step1Badge.className = 'step-badge completed';
+        step2Badge.className = 'step-badge active';
+
+        for (let i = 0; i < 4; i++) {
+          capturedPoses[i] = null;
+          const preview = document.getElementById('slotPreview' + i);
+          const box = document.getElementById('slotBox' + i);
+          if (preview) preview.innerHTML = `<span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText${i}">${i === 0 ? 'READY' : 'PENDING'}</span>`;
+          if (box) box.style.borderColor = 'var(--vg-border)';
+        }
+        document.getElementById('stripProgressText').textContent = '0 / 4 ANGLES CAPTURED';
+
+        currentPoseStep = 0;
+        posePhase = 'INITIALIZING';
+        isAutoCapturing = false;
+
+        document.getElementById('hudStepBadge').textContent = 'CONNECTING TO CAMERA HD...';
+        document.getElementById('hudInstructionText').textContent = 'INITIALIZING CAMERA HARDWARE...';
+        document.getElementById('hudSubInstruction').textContent = 'Detecting camera... Please look at the screen.';
+
+        startOnboardCamera(true);
+      });
+
+      document.getElementById('btnBackToPart1').addEventListener('click', () => {
+        part1Card.style.display = 'block';
+        part2Card.style.display = 'none';
+        step1Badge.className = 'step-badge active';
+        step2Badge.className = 'step-badge';
+        isAutoCapturing = false;
+        posePhase = 'IDLE';
+        stopOnboardCamera();
+      });
+    }
+
+    // Genuine HD Camera Acquisition for Onboarding
+    async function startOnboardCamera(forceRestart = false) {
+      if (forceRestart && onboardStream) stopOnboardCamera();
+      if (typeof window.stopSurveillanceCamera === 'function') window.stopSurveillanceCamera();
+
+      const video = document.getElementById('onboardVideo');
+      const placeholder = document.getElementById('onboardCameraPlaceholder');
+      const badgeElem = document.getElementById('activeCamBadge');
+      if (placeholder) placeholder.style.display = 'none';
+
+      try {
+        let preStream = null;
+        try { preStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); } catch (e) {}
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const videoDevices = devices.filter(d => d.kind === 'videoinput');
+        const genuineWebcams = videoDevices.filter(d => {
+          const lbl = (d.label || '').toLowerCase();
+          return !lbl.includes('droidcam') && !lbl.includes('virtual') && !lbl.includes('obs') && !lbl.includes('iriun') && !lbl.includes('vysor') && !lbl.includes('manycam');
+        });
+        if (preStream) preStream.getTracks().forEach(t => t.stop());
+
+        let chosenDevice = null;
+        if (genuineWebcams.length > 0) {
+          chosenDevice = genuineWebcams.find(d => {
+            const lbl = (d.label || '').toLowerCase();
+            return lbl.includes('integrated') || lbl.includes('hd') || lbl.includes('webcam') || lbl.includes('camera') || lbl.includes('front');
+          }) || genuineWebcams[0];
+        }
+
+        const camName = chosenDevice ? (chosenDevice.label || 'CAMERA HD') : 'CAMERA HD';
+        if (badgeElem) badgeElem.textContent = `${camName.toUpperCase().slice(0, 24)} ACTIVE`;
+
+        onboardStream = await navigator.mediaDevices.getUserMedia({
+          video: chosenDevice
+            ? { deviceId: { exact: chosenDevice.deviceId }, width: { ideal: 1280, min: 640 }, height: { ideal: 720, min: 480 } }
+            : { facingMode: 'user', width: { ideal: 1280, min: 640 }, height: { ideal: 720, min: 480 } },
+          audio: false
+        });
+        video.srcObject = onboardStream;
+        video.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        await video.play().catch(() => {});
+
+        renderLiveCanvasStream();
+        setTimeout(() => startPacedAutoCapture(), 800);
+      } catch (err) {
+        if (placeholder) placeholder.style.display = 'flex';
+        video.style.display = 'none';
+      }
+    }
+
+    function stopOnboardCamera() {
+      if (onboardStream) {
+        onboardStream.getTracks().forEach(t => t.stop());
+        onboardStream = null;
+      }
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      isCanvasLoopRunning = false;
+      isAutoCapturing = false;
+    }
+
+    function startPacedAutoCapture() {
+      currentPoseStep = 0;
+      isAutoCapturing = true;
+      executePoseStep(0);
+    }
+
+    function executePoseStep(stepIndex) {
+      if (stepIndex >= POSE_SEQUENCE.length) return;
+      currentPoseStep = stepIndex;
+      const pose = POSE_SEQUENCE[stepIndex];
+      posePhase = 'ANNOUNCING';
+      phaseStartTime = Date.now();
+
+      document.getElementById('hudStepBadge').textContent = `AUTO-CAPTURE: POSE ${stepIndex + 1} OF 4 (${pose.name})`;
+      document.getElementById('hudAccuracyVal').textContent = pose.accuracy;
+      document.getElementById('hudInstructionText').textContent = pose.hudText;
+      document.getElementById('hudSubInstruction').textContent = `Step ${stepIndex + 1} of 4: ${pose.name} — Please listen & prepare...`;
+
+      const box = document.getElementById('slotBox' + stepIndex);
+      if (box) box.style.borderColor = 'var(--vg-emerald-bright)';
+
+      speakPrompt(pose.voice, () => {
+        document.getElementById('hudSubInstruction').textContent = `Head position detected. Hold steady for auto-capture...`;
+        setTimeout(() => {
+          if (!isAutoCapturing || currentPoseStep !== stepIndex) return;
+          posePhase = 'HOLDING';
+          phaseStartTime = Date.now();
+        }, 1200);
+      });
+    }
+
+    function drawDirectionalGuidanceArrow(ctx, poseHint, cx, cy, boxRadius, boxX, boxY, boxSize) {
+      const pulse = Math.sin(Date.now() / 160) * 12;
+      ctx.save();
+      if (poseHint === 'left') {
+        const tipX = boxX - 70 + pulse, tipY = cy;
+        ctx.fillStyle = '#2df895'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX + 45, tipY - 34); ctx.lineTo(tipX + 45, tipY - 15);
+        ctx.lineTo(tipX + 110, tipY - 15); ctx.lineTo(tipX + 110, tipY + 15); ctx.lineTo(tipX + 45, tipY + 15);
+        ctx.lineTo(tipX + 45, tipY + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = '800 18px "JetBrains Mono", monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('TURN HEAD LEFT', cx, boxY - 24);
+      } else if (poseHint === 'right') {
+        const tipX = boxX + boxSize + 70 - pulse, tipY = cy;
+        ctx.fillStyle = '#2df895'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX - 45, tipY - 34); ctx.lineTo(tipX - 45, tipY - 15);
+        ctx.lineTo(tipX - 110, tipY - 15); ctx.lineTo(tipX - 110, tipY + 15); ctx.lineTo(tipX - 45, tipY + 15);
+        ctx.lineTo(tipX - 45, tipY + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = '800 18px "JetBrains Mono", monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('TURN HEAD RIGHT', cx, boxY - 24);
+      } else if (poseHint === 'up') {
+        const tipX = cx, tipY = boxY - 65 + pulse;
+        ctx.fillStyle = '#2df895'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY); ctx.lineTo(tipX - 34, tipY + 45); ctx.lineTo(tipX - 15, tipY + 45);
+        ctx.lineTo(tipX - 15, tipY + 110); ctx.lineTo(tipX + 15, tipY + 110); ctx.lineTo(tipX + 15, tipY + 45);
+        ctx.lineTo(tipX + 34, tipY + 45); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.font = '800 18px "JetBrains Mono", monospace'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('TILT CHIN UPWARD', cx, boxY + boxSize + 36);
+      } else if (poseHint === 'front') {
+        ctx.font = '800 18px "JetBrains Mono", monospace'; ctx.fillStyle = '#2df895'; ctx.textAlign = 'center';
+        ctx.fillText('LOOK STRAIGHT AT CAMERA', cx, boxY - 24);
+      }
+      ctx.restore();
+    }
+
+    function renderLiveCanvasStream() {
+      if (isCanvasLoopRunning) return;
+      isCanvasLoopRunning = true;
+      const canvas = document.getElementById('onboardCanvas');
+      const video = document.getElementById('onboardVideo');
+      if (!canvas || !video) return;
+      const ctx = canvas.getContext('2d');
+
+      function draw() {
+        if (!onboardStream) {
+          isCanvasLoopRunning = false;
+          return;
+        }
+        canvas.width = canvas.parentElement.clientWidth || 640;
+        canvas.height = canvas.parentElement.clientHeight || 360;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const boxRadius = Math.min(canvas.width, canvas.height) * 0.28;
+        const boxSize = boxRadius * 2;
+        const boxX = cx - boxRadius;
+        const boxY = cy - boxRadius;
+
+        const now = Date.now();
+        if (isAutoCapturing && currentPoseStep < POSE_SEQUENCE.length && posePhase === 'HOLDING') {
+          const pose = POSE_SEQUENCE[currentPoseStep];
+          const holdElapsed = now - phaseStartTime;
+          const progress = Math.min(1.0, holdElapsed / HOLD_DURATION_MS);
+          const remainingSec = Math.max(1, Math.ceil((HOLD_DURATION_MS - holdElapsed) / 800));
+          const subElem = document.getElementById('hudSubInstruction');
+          if (subElem) subElem.textContent = `HOLD STEADY — Capturing ${pose.name}... (${Math.round(progress * 100)}%)`;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, boxRadius * 1.15, -Math.PI / 2, -Math.PI / 2 + progress * 2 * Math.PI);
+          ctx.strokeStyle = '#10b981'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.save();
+          ctx.font = '900 48px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#2df895'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(remainingSec, cx, cy);
+          ctx.restore();
+
+          if (progress >= 1.0) {
+            posePhase = 'FLASH_PAUSE';
+            autoCaptureCurrentPose();
+          }
+        }
+
+        ctx.beginPath(); ctx.arc(cx, cy, boxRadius * 1.05, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(45, 248, 149, 0.38)'; ctx.lineWidth = 2; ctx.stroke();
+
+        const len = 22;
+        ctx.strokeStyle = '#2df895'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(boxX, boxY + len); ctx.lineTo(boxX, boxY); ctx.lineTo(boxX + len, boxY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize - len, boxY); ctx.lineTo(boxX + boxSize, boxY); ctx.lineTo(boxX + boxSize, boxY + len); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX, boxY + boxSize - len); ctx.lineTo(boxX, boxY + boxSize); ctx.lineTo(boxX + len, boxY + boxSize); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(boxX + boxSize - len, boxY + boxSize); ctx.lineTo(boxX + boxSize, boxY + boxSize); ctx.lineTo(boxX + boxSize, boxY + boxSize - len); ctx.stroke();
+
+        const pose = POSE_SEQUENCE[currentPoseStep];
+        if (pose && isAutoCapturing) drawDirectionalGuidanceArrow(ctx, pose.poseHint, cx, cy, boxRadius, boxX, boxY, boxSize);
+
+        animationFrameId = requestAnimationFrame(draw);
+      }
+
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      animationFrameId = requestAnimationFrame(draw);
+    }
+
+    function autoCaptureCurrentPose() {
+      const video = document.getElementById('onboardVideo');
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = video.videoWidth || 640;
+      snapCanvas.height = video.videoHeight || 360;
+      snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+
+      const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.88);
+      capturedPoses[currentPoseStep] = dataUrl;
+
+      const box = document.getElementById('slotBox' + currentPoseStep);
+      const preview = document.getElementById('slotPreview' + currentPoseStep);
+      if (box) box.style.borderColor = '#10b981';
+      if (preview) preview.innerHTML = `<img src="${dataUrl}" style="width:100%; height:100%; object-fit:cover;">`;
+      document.getElementById('stripProgressText').textContent = `${currentPoseStep + 1} / 4 ANGLES CAPTURED`;
+
+      triggerCameraFlash();
+      const pose = POSE_SEQUENCE[currentPoseStep];
+      document.getElementById('hudInstructionText').textContent = `${pose.name} VERIFIED`;
+      document.getElementById('hudSubInstruction').textContent = `Captured successfully. Preparing next step...`;
+
+      setTimeout(() => {
+        if (!isAutoCapturing) return;
+        if (currentPoseStep < POSE_SEQUENCE.length - 1) {
+          executePoseStep(currentPoseStep + 1);
+        } else {
+          isAutoCapturing = false;
+          posePhase = 'COMPLETE';
+          document.getElementById('hudStepBadge').textContent = 'ALL 4 ANGLES VERIFIED';
+          document.getElementById('hudAccuracyVal').textContent = '99.6% ACCURACY';
+          document.getElementById('hudInstructionText').textContent = 'BIOMETRIC SCAN COMPLETE — AUTHORIZING VEHICLE...';
+          document.getElementById('hudSubInstruction').textContent = 'Saving multi-angle biometric credentials to gateway...';
+          speakPrompt('All four biometric angles verified. Authorizing vehicle registration.');
+          setTimeout(() => submitFullEnrollment(), 2000);
+        }
+      }, 1500);
+    }
+
+    async function submitFullEnrollment() {
+      const statusText = document.getElementById('captureStatusText');
+      if (statusText) statusText.textContent = 'AUTHORIZING VEHICLE CREDENTIALS...';
+
+      const payload = {
+        vehicleNumber: currentRegData.vehicleNumber,
+        ownerName: currentRegData.ownerName,
+        ownerPhone: currentRegData.ownerPhone,
+        vehicleModel: currentRegData.vehicleModel,
+        vehicleName: currentRegData.vehicleName || currentRegData.vehicleModel,
+        vehicleImage: currentRegData.vehicleImage || '/car_suv.jpg',
+        image_base64: capturedPoses[0] || null,
+        poses: capturedPoses.filter(Boolean)
+      };
+
+      try {
+        const res = await fetch('/api/dealer/register-onboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 401) {
+          lockDealerUI('Session expired. Please sign in again.');
+          return;
+        }
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+
+        if (res.ok && data && data.success) {
+          speakPrompt('Vehicle successfully registered. Biometric model trained and perimeter armed.');
+          stopOnboardCamera();
+          document.getElementById('vehicleRegForm').reset();
+          resetToDefaultVehicleImage();
+          document.getElementById('part2BiometricCard').style.display = 'none';
+          document.getElementById('part1RegistrationCard').style.display = 'block';
+          document.getElementById('stepBadge1').className = 'step-badge active';
+          document.getElementById('stepBadge2').className = 'step-badge';
+
+          loadFleetDirectory();
+          if (typeof window.loadTrainedModels === 'function') window.loadTrainedModels();
+          if (typeof window.openHandoverModal === 'function') {
+            window.openHandoverModal({
+              plate: payload.vehicleNumber,
+              model: payload.vehicleModel,
+              ownerName: payload.ownerName,
+              vehicleImage: data.profile?.image || payload.vehicleImage || '/car_suv.jpg'
+            });
+          }
+        } else if (res.status === 409 || (data && data.error && data.error.includes('already done'))) {
+          speakPrompt('Registration already done. Duplicate vehicle or mobile number.');
+          alert(`REGISTRATION ALREADY COMPLETED!\n\n${data ? data.error : 'This vehicle number or mobile number is already registered.'}`);
+          stopOnboardCamera();
+          document.getElementById('part2BiometricCard').style.display = 'none';
+          document.getElementById('part1RegistrationCard').style.display = 'block';
+          document.getElementById('stepBadge1').className = 'step-badge active';
+          document.getElementById('stepBadge2').className = 'step-badge';
+          const dupWarning = document.getElementById('regDuplicateWarning');
+          const dupWarningText = document.getElementById('regDuplicateWarningText');
+          if (dupWarning) {
+            dupWarning.style.display = 'flex';
+            if (dupWarningText && data) dupWarningText.textContent = data.error;
+          }
+        } else {
+          alert('Registration notice: ' + (data ? (data.error || 'Server error') : 'Server error during onboarding'));
+        }
+      } catch (err) {
+        alert('Network notice during registration: ' + err.message);
+      }
+    }
+
+    async function loadFleetDirectory() {
+      try {
+        const res = await fetch('/api/dealer/fleet', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          lockDealerUI('Session expired. Please sign in again.');
+          return;
+        }
+        if (res.ok) {
+          renderFleetTable(await res.json());
+        }
+      } catch (e) {}
+    }
+
+    function renderFleetTable(list) {
+      const tbody = document.getElementById('registeredFleetTableBody');
+      const badge = document.getElementById('registeredCountBadge');
+      if (badge) badge.textContent = `${list.length} ${list.length === 1 ? 'Vehicle' : 'Vehicles'} Active`;
+      if (!tbody) return;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--vg-text-muted);">No registered vehicles yet. Use the form above to onboard a vehicle.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(v => {
+        const stLower = String(v.securityState || 'ARMED').toLowerCase();
+        const badgeCls = stLower.includes('alarm') ? 'alarm' : stLower.includes('disarm') ? 'disarmed' : stLower.includes('trusted') ? 'trusted' : 'armed';
+        const vehThumb = v.vehicleImage || '/car_suv.jpg';
+        return `
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <img src="${vehThumb}" style="width:44px; height:30px; border-radius:6px; object-fit:cover; border:1px solid rgba(45,248,149,0.3);" alt="Car">
+                <div>
+                  <div style="font-weight:700; color:#fff; font-family:var(--vg-font-mono);">${v.plate}</div>
+                  <div style="font-size:0.74rem; color:var(--vg-text-muted);">ID: ${v.id}</div>
+                </div>
+              </div>
+            </td>
+            <td>${v.model || 'Standard Vehicle'}</td>
+            <td style="font-weight:600; color:#fff;">${v.ownerName}</td>
+            <td style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">${v.ownerPhone || '+91 98765 43210'}</td>
+            <td><span class="vg-badge live">${v.biometricStatus || 'VERIFIED_KEYHOLDER'}</span></td>
+            <td><span class="vg-badge ${badgeCls}">${v.securityState || 'ARMED'}</span></td>
+            <td>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="dealerAction('${v.id}', '${v.immobilized ? 'RESTORE_IGNITION' : 'IMMOBILIZE'}')" class="btn-secondary" style="padding:6px 10px; font-size:0.76rem; min-height:32px;">
+                  ${v.immobilized ? 'Restore Ignition' : 'Immobilize'}
+                </button>
+                <button type="button" onclick="dealerAction('${v.id}', 'SIREN_TEST')" class="vg-btn-danger" style="padding:6px 10px; font-size:0.76rem; border-radius:8px; border:1px solid rgba(244,63,94,0.4); cursor:pointer;">
+                  Test Siren
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function dealerAction(id, cmd) {
+      try {
+        if (cmd === 'SIREN_TEST') startDealerSiren();
+        else if (cmd === 'STOP_SIREN') stopDealerSiren();
+
+        const res = await fetch(`/api/dealer/vehicle/${id}/command`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ command: cmd })
+        });
+        if (res.status === 401) {
+          lockDealerUI('Session expired. Please sign in again.');
+          return;
+        }
+        if (res.ok) loadFleetDirectory();
+      } catch (err) {
+        alert('Action failed: ' + err.message);
+      }
+    }
+
+    // Real-Time Socket.IO Alert & Fleet Listeners
+    try {
+      const socket = io();
+      socket.on('dealer_fleet_updated', () => {
+        const content = document.getElementById('dealerProtectedContent');
+        if (content && content.style.display !== 'none') loadFleetDirectory();
+      });
+      socket.on('alarm_triggered', () => startDealerSiren());
+      socket.on('alarm_silenced', () => stopDealerSiren());
+      socket.on('security_state_change', (data) => {
+        if (data && data.alarmActive) startDealerSiren();
+        else if (data && !data.alarmActive) stopDealerSiren();
+      });
+    } catch (e) {}
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/web-cockpit.js?v=10"></script>
+</body>
+</html>

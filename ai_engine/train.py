@@ -126,7 +126,12 @@ def run_training(source=VIDEO_SOURCE):
     if isinstance(src, str) and src.isdigit():
         src = int(src)
 
-    cap = cv2.VideoCapture(src)
+    if isinstance(src, int):
+        cap = cv2.VideoCapture(src, cv2.CAP_DSHOW)
+        if not cap.isOpened():
+            cap = cv2.VideoCapture(src)
+    else:
+        cap = cv2.VideoCapture(src)
     if not cap.isOpened():
         print(f"[ERROR] Could not open camera source: {src}")
         return

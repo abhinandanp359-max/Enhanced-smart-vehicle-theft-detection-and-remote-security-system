@@ -16,8 +16,8 @@ const getBackendUrl = () => {
     if (host) return `http://${host}:5000`;
   }
 
-  // Active PC Wi-Fi IP address
-  return 'http://172.21.211.170:5000';
+  // Active Global Cloudflare Tunnel for Online Mode (works on 4G, 5G, Wi-Fi worldwide)
+  return 'https://hold-basename-horizon-signed.trycloudflare.com';
 };
 
 export const BACKEND = getBackendUrl();

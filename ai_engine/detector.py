@@ -1,10 +1,22 @@
 """
 ai_engine/detector.py - YOLOv8 Person Detector with Driver Seat ROI polygon gating
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import cv2
 import numpy as np
+import torch
 from ultralytics import YOLO
 from .config import YOLO_MODEL_PATH, CONFIDENCE_THRESHOLD, TARGET_CLASS_ID
+
+try:
+    torch.set_num_threads(1)
+    torch.backends.mkldnn.enabled = False
+except Exception:
+    pass
 
 
 class PersonDetector:

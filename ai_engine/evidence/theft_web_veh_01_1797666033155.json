@@ -1,0 +1,22 @@
+{
+  "_id": "incident_1797666033188",
+  "event_type": "manual_web_capture",
+  "security_state": "ALARM",
+  "vehicle_id": "veh_01",
+  "timestamp": "2026-12-19T07:40:33.167Z",
+  "confidence": "1.0",
+  "duration_seconds": "0.0",
+  "image_id": "theft_web_veh_01_1797666033155.jpg",
+  "video_id": "",
+  "gps": {
+    "lat": 13.044266,
+    "lng": 74.97795,
+    "latitude": 13.044266,
+    "longitude": 74.97795,
+    "location_name": "Solapur-Mangalore Highway Corridor, Moodabidri",
+    "google_maps_url": "https://www.google.com/maps?q=13.044266,74.97795",
+    "heading": 0,
+    "speed": 0
+  },
+  "acknowledged": false
+}

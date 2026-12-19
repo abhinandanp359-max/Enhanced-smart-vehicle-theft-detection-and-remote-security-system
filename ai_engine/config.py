@@ -32,7 +32,7 @@ TARGET_CLASS_ID = 0  # 0 corresponds to 'person' in standard COCO dataset
 
 # Anti-False-Alarm Temporal Accumulator
 # Time in seconds an intruder must continuously occupy the driver seat before triggering alarm
-SUSTAINED_SECONDS = float(os.getenv("SUSTAINED_SECONDS", 3.0))
+SUSTAINED_SECONDS = float(os.getenv("SUSTAINED_SECONDS", 1.0))
 
 # Cooldown time in seconds after alarm fires before a new alarm can be triggered
 ALARM_COOLDOWN_SECONDS = float(os.getenv("ALARM_COOLDOWN_SECONDS", 15.0))

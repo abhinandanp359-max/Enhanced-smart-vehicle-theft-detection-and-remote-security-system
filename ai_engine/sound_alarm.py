@@ -81,12 +81,11 @@ class AlarmSiren:
 
     def stop(self):
         """Immediately stop the emergency siren."""
-        if not self._playing:
-            return
         self._playing = False
         if HAS_WINSOUND and sys.platform.startswith("win"):
             try:
                 winsound.PlaySound(None, winsound.SND_PURGE)
+                winsound.PlaySound(None, 0)
             except Exception:
                 pass
 

@@ -6,12 +6,76 @@ Features:
   3. Gated Siren Deterrent & Auto-Evidence Dispatch (Triggers ONLY on Unauthorized Intruders).
   4. 100% Fully Automated (Runs independently with zero manual keyboard controls).
 """
+import os
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import argparse
 import sys
 import time
+import queue
+import threading
 import requests
 import cv2
 import numpy as np
+
+class LowLatencyStreamWorker:
+    """
+    High-Performance Zero-Lag Live Camera Streamer.
+    Uses a bounded queue (maxsize=1) and persistent HTTP Keep-Alive session
+    to prevent frame queuing, thread thrashing, and UI stutter.
+    """
+    def __init__(self, target_url="http://localhost:5000/api/camera/frame"):
+        self.target_url = target_url
+        self.queue = queue.Queue(maxsize=1)
+        self.running = True
+        self.session = requests.Session()
+        self.thread = threading.Thread(target=self._worker, daemon=True)
+        self.thread.start()
+
+    def push(self, frame):
+        # Drop previous queued frame if worker hasn't picked it up yet (zero lag)
+        if not self.queue.empty():
+            try:
+                self.queue.get_nowait()
+            except queue.Empty:
+                pass
+        try:
+            self.queue.put_nowait(frame)
+        except queue.Full:
+            pass
+
+    def _worker(self):
+        while self.running:
+            try:
+                frame = self.queue.get(timeout=0.4)
+            except queue.Empty:
+                continue
+
+            try:
+                # 960x540 @ 80% quality: razor-sharp HD clarity on website & fullscreen with low latency
+                target_h, target_w = 540, 960
+                if frame.shape[1] != target_w or frame.shape[0] != target_h:
+                    hq = cv2.resize(frame, (target_w, target_h), interpolation=cv2.INTER_AREA)
+                else:
+                    hq = frame
+                _, buf = cv2.imencode(".jpg", hq, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                self.session.post(
+                    self.target_url,
+                    data=buf.tobytes(),
+                    headers={"Content-Type": "image/jpeg"},
+                    timeout=0.35
+                )
+            except Exception:
+                pass
+
+    def stop(self):
+        self.running = False
+        try:
+            self.session.close()
+        except Exception:
+            pass
 
 from .config import (
     VIDEO_SOURCE,
@@ -19,14 +83,62 @@ from .config import (
     SUSTAINED_SECONDS,
     SOUND_ENABLED,
 )
-from .detector import PersonDetector
 from .state_machine import TheftStateMachine, SystemMode, DetectionState
 from .sound_alarm import AlarmSiren
 from .backend_client import BackendClient
 from .biometric_authenticator import BiometricAuthenticator
-from .eye_authenticator import EyeAuthenticator
 from .video_recorder import VideoEvidenceRecorder
 from .hardware_controller import ESP32Controller
+
+
+def get_pixel_roi(frame_shape, normalized_roi):
+    h, w = frame_shape[:2]
+    return np.array([(int(nx * w), int(ny * h)) for nx, ny in normalized_roi], dtype=np.int32)
+
+
+class AsyncYoloWorker:
+    """Loads YOLOv8 in a background daemon thread so camera startup is instant (<2s) and 30 FPS never hangs."""
+    def __init__(self):
+        self.latest_frame = None
+        self.latest_detections = []
+        self.lock = threading.Lock()
+        self.running = True
+        self.detector = None
+        self.thread = threading.Thread(target=self._worker, daemon=True)
+        self.thread.start()
+
+    def submit(self, frame):
+        with self.lock:
+            self.latest_frame = frame
+
+    def get_detections(self):
+        with self.lock:
+            return list(self.latest_detections)
+
+    def _worker(self):
+        try:
+            from .detector import PersonDetector
+            self.detector = PersonDetector(imgsz=320)
+        except Exception as e:
+            print(f"[AsyncYolo] Background detector unavailable: {e}")
+            return
+
+        while self.running:
+            with self.lock:
+                frame = self.latest_frame
+                self.latest_frame = None
+            if frame is None:
+                time.sleep(0.05)
+                continue
+            try:
+                dets = self.detector.detect(frame)
+                with self.lock:
+                    self.latest_detections = dets
+            except Exception:
+                time.sleep(0.1)
+
+    def stop(self):
+        self.running = False
 
 
 def draw_corner_brackets(img, x, y, w, h, color, length=18, thickness=2):
@@ -124,7 +236,7 @@ def draw_professional_hud(frame, sm_status, pixel_roi, detections, face_box, lan
         # For authorized owner: shows high biometric match percentage
         # For unauthorized intruder: shows ACCESS DENIED or Owner Match percentage
         if is_auth:
-            tag = f"AUTHORIZED OWNER [{int(auth_score * 100)}% MATCH]"
+            tag = f"{driver_name.upper()} [{int(auth_score * 100)}% MATCH]"
         else:
             tag = "UNAUTHORIZED INTRUDER [ACCESS DENIED]" if auth_score < 0.15 else f"UNAUTHORIZED INTRUDER [Match: {int(auth_score * 100)}%]"
 
@@ -170,13 +282,11 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
     print(f"  • Siren Deterrent  : {'Enabled' if sound_on else 'Disabled'}")
     print("=" * 68)
 
-    detector = PersonDetector()
+    authenticator = BiometricAuthenticator()
     state_machine = TheftStateMachine(sustained_seconds=sustained_sec)
     siren = AlarmSiren(enabled=sound_on)
     backend = BackendClient()
-    authenticator = BiometricAuthenticator()
-    eye_auth = EyeAuthenticator()
-    recorder = VideoEvidenceRecorder(pre_event_seconds=3.0, fps=20)
+    recorder = VideoEvidenceRecorder(pre_event_seconds=2.0, fps=15)
     hardware = ESP32Controller()
     owner_greeted = False
 
@@ -187,36 +297,86 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
         print("    -> python -m ai_engine.train")
         print("!" * 68 + "\n")
 
-    cap = cv2.VideoCapture(source)
-    if not cap.isOpened():
+    def configure_hd_camera(c):
+        if c and c.isOpened():
+            c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            c.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+            c.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+            c.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+            c.set(cv2.CAP_PROP_FPS, 30)
+        return c
+
+    cap = None
+    if isinstance(source, int):
+        cap = configure_hd_camera(cv2.VideoCapture(source, cv2.CAP_DSHOW))
+        if not cap.isOpened() or not cap.read()[0]:
+            if cap: cap.release()
+            cap = configure_hd_camera(cv2.VideoCapture(source))
+            if not cap.isOpened() or not cap.read()[0]:
+                if cap: cap.release()
+                cap = None
+        if cap is None:
+            print(f"[AI Vision] Camera index {source} unavailable. Auto-probing hardware cameras...")
+            for probe_idx in [0, 1, 2, 3]:
+                if probe_idx == source:
+                    continue
+                test_cap = configure_hd_camera(cv2.VideoCapture(probe_idx, cv2.CAP_DSHOW))
+                if test_cap.isOpened() and test_cap.read()[0]:
+                    print(f"[AI Vision] Connected to HD camera at index {probe_idx}")
+                    cap = test_cap
+                    break
+                test_cap.release()
+    else:
+        cap = cv2.VideoCapture(source)
+    if not cap or not cap.isOpened():
         print(f"[ERROR] Could not open video source: {source}")
         return
 
+    # Open window & start async YOLO in background AFTER camera is ready (instant startup!)
+    async_yolo = AsyncYoloWorker()
     prev_time = time.time()
     fps = 0.0
 
     window_name = "Vehicle Security - Driver Cabin Surveillance"
     if not headless:
         cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-        cv2.resizeWindow(window_name, 840, 520)
+        cv2.resizeWindow(window_name, 1024, 576)
 
-    print("\n[AI Engine] Surveillance system running automatically.")
+    print("\n[AI Engine] Surveillance system running smoothly (HD OpenCV + Async YOLO).")
     print("  • Authorized Owner   -> Green access granted, silent, safe.")
-    print("  • Unauthorized Thief -> Red alert, 3s countdown, then siren + photo & video capture.")
-    print("  • Press 'Q' to exit.\n")
+    print("  • Unauthorized Thief -> Red alert, countdown, then siren + photo & video capture.")
+    print("  • Press 'E' to adapt/add your current lighting face sample, 'Q' to exit.\n")
 
     last_state_poll = 0.0
     last_stream_push = 0.0
+    consecutive_read_failures = 0
+    frame_counter = 0
+    cached_auth = (False, "Searching Face...", 0.0, (0, 0, 0, 0), [])
+    state_session = requests.Session()
+    stream_worker = LowLatencyStreamWorker()
 
     try:
         while True:
             ret, frame = cap.read()
-            if not ret:
+            if not ret or frame is None:
                 # Only loop for local video files, not live cameras or IP streams
                 if isinstance(source, str) and not source.startswith("http") and not source.isdigit():
                     cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
                     continue
-                break
+                consecutive_read_failures += 1
+                if consecutive_read_failures <= 30:
+                    time.sleep(0.03)
+                    continue
+                print("[AI Engine] Camera stream interrupted (30 consecutive dropped frames). Attempting reconnect...")
+                cap.release()
+                time.sleep(0.5)
+                cap = cv2.VideoCapture(source, cv2.CAP_DSHOW) if isinstance(source, int) else cv2.VideoCapture(source)
+                if not cap.isOpened():
+                    print("[AI Engine] Unable to reconnect camera source. Exiting.")
+                    break
+                consecutive_read_failures = 0
+                continue
+            consecutive_read_failures = 0
 
             now = time.time()
             fps = 1.0 / max(0.001, (now - prev_time))
@@ -226,19 +386,19 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
             if now - last_state_poll > 1.0:
                 last_state_poll = now
                 try:
-                    r = requests.get("http://localhost:5000/api/security/state", timeout=0.25)
+                    r = state_session.get("http://localhost:5000/api/security/state", timeout=0.25)
                     if r.status_code == 200:
                         data = r.json()
                         remote_mode = data.get("state", "ARMED")
-                        remote_alarm = Boolean = data.get("alarmActive", False)
+                        remote_alarm = bool(data.get("alarmActive", False))
 
                         # Remote Siren Override
                         if remote_alarm and not siren.is_playing():
                             siren.start()
-                            esp32.trigger_alarm()
+                            hardware.trigger_alarm()
                         elif not remote_alarm and siren.is_playing() and state_machine.detection_state != DetectionState.ALARM_ACTIVE:
                             siren.stop()
-                            esp32.silence_alarm()
+                            hardware.silence_alarm()
 
                         if remote_mode == "TRUSTED_DRIVER" and state_machine.system_mode != SystemMode.TRUSTED_DRIVER:
                             state_machine.set_trusted_driver()
@@ -251,47 +411,65 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
 
             # Feed frame to rolling video buffer
             recorder.add_frame(frame)
+            frame_counter += 1
 
-            pixel_roi = detector.get_pixel_roi(frame.shape, DEFAULT_ROI_POLYGON)
+            pixel_roi = get_pixel_roi(frame.shape, DEFAULT_ROI_POLYGON)
+            fh, fw = frame.shape[:2]
 
-            # 1. Detect Persons using YOLOv8
-            detections = detector.detect(frame)
+            # Submit every 4th frame to background YOLO worker (zero blocking!)
+            if frame_counter % 4 == 1:
+                async_yolo.submit(cv2.resize(frame, (640, 360), interpolation=cv2.INTER_LINEAR))
 
-            # 2. Check if any person occupies the Driver Seat ROI
-            person_in_roi = False
+            raw_dets = async_yolo.get_detections()
+            scale_det_x = fw / 640.0
+            scale_det_y = fh / 360.0
+            detections = []
+            yolo_person_in_roi = False
             top_conf = 0.0
-            target_person = None
-            for det in detections:
-                if detector.is_in_roi(det, pixel_roi):
-                    person_in_roi = True
-                    target_person = det
+            for det in raw_dets:
+                x1, y1, x2, y2 = det['bbox']
+                sx1, sy1, sx2, sy2 = int(x1 * scale_det_x), int(y1 * scale_det_y), int(x2 * scale_det_x), int(y2 * scale_det_y)
+                cx, cy = int((sx1 + sx2) / 2), int((sy1 + sy2) / 2)
+                detections.append({'bbox': (sx1, sy1, sx2, sy2), 'confidence': det['confidence'], 'center': (cx, cy)})
+                if cv2.pointPolygonTest(pixel_roi, (cx, cy), False) >= 0:
+                    yolo_person_in_roi = True
                     top_conf = max(top_conf, det['confidence'])
 
-            # 3. High-Precision Biometric Verification
-            is_authorized = False
-            driver_name = "Unauthorized Intruder"
-            auth_score = 0.0
-            face_box = (0, 0, 0, 0)
-            landmarks = []
-
-            if person_in_roi and target_person is not None:
-                is_authorized, driver_name, auth_score, face_box, landmarks = authenticator.authenticate(
-                    frame, target_person['bbox']
-                )
-
-                # Secondary Ocular Confirmation (Strict Multi-Factor Gate):
-                # Eye biometrics can ONLY strengthen an already authenticated face;
-                # it is STRICTLY FORBIDDEN from authorizing an unknown face or intruder.
-                if is_authorized and eye_auth.is_enrolled() and face_box[2] >= 25:
-                    fx, fy, fw, fh = face_box
-                    h_fr, w_fr = frame.shape[:2]
-                    face_crop = frame[max(0, fy):min(h_fr, fy + fh), max(0, fx):min(w_fr, fx + fw)]
-                    eye_ok, eye_score = eye_auth.authenticate(face_crop)
-                    if eye_ok:
-                        driver_name = "Owner (Dual-Factor Confirmed)"
+            # Fast YuNet + SFace on 640x360 every 2nd frame -> 25-30 FPS zero-lag head tracking
+            if frame_counter % 2 == 1:
+                det_small = cv2.resize(frame, (640, 360), interpolation=cv2.INTER_LINEAR)
+                is_auth, d_name, a_score, s_face_box, s_landmarks = authenticator.authenticate(det_small, None)
+                if s_face_box[2] >= 12:
+                    face_box = (
+                        int(s_face_box[0] * scale_det_x),
+                        int(s_face_box[1] * scale_det_y),
+                        int(s_face_box[2] * scale_det_x),
+                        int(s_face_box[3] * scale_det_y),
+                    )
+                    landmarks = [(int(lx * scale_det_x), int(ly * scale_det_y)) for (lx, ly) in s_landmarks]
+                else:
+                    face_box = (0, 0, 0, 0)
+                    landmarks = []
+                cached_auth = (is_auth, d_name, a_score, face_box, landmarks)
             else:
-                # Seat is vacant: instantly purge biometric history so next occupant is evaluated cleanly
+                is_auth, d_name, a_score, face_box, landmarks = cached_auth
+
+            face_detected = face_box[2] >= 20
+            if face_detected:
+                fcx, fcy = face_box[0] + face_box[2] // 2, face_box[1] + face_box[3] // 2
+                face_in_roi = cv2.pointPolygonTest(pixel_roi, (fcx, fcy), False) >= 0
+            else:
+                face_in_roi = False
+
+            person_in_roi = face_in_roi or face_detected or yolo_person_in_roi
+            is_authorized = bool(is_auth)
+            driver_name = d_name
+            auth_score = a_score
+            if person_in_roi and top_conf == 0.0:
+                top_conf = max(0.85, auth_score)
+            if not person_in_roi:
                 authenticator.reset()
+                cached_auth = (False, "Searching Face...", 0.0, (0, 0, 0, 0), [])
 
             # 4. Multi-Factor Theft State Machine
             sm_status = state_machine.update(
@@ -348,44 +526,48 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
 
                 recorder.record_incident_clip(post_event_seconds=2.5, on_complete=on_video_ready)
 
-            # 6. Real-Time Tactical HUD & Live Camera Stream Push (~7-8 FPS)
+            # 6. Real-Time Tactical HUD & Live Camera Stream Push
             hud_frame = draw_professional_hud(
                 frame.copy(), sm_status, pixel_roi, detections, face_box, landmarks, auth_score, fps
             )
 
-            # Push live camera feed to backend for phone app viewing
-            if now - last_stream_push > 0.12:
+            # High-performance zero-lag stream push (~22 FPS for smooth real-time CCTV)
+            if now - last_stream_push > 0.045:
                 last_stream_push = now
-                def _push_live_frame(f_to_send):
-                    try:
-                        # 640x360 @ 55% quality is ~15KB per frame: ultra low latency and silky smooth
-                        small = cv2.resize(f_to_send, (640, 360))
-                        _, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 55])
-                        requests.post(
-                            "http://localhost:5000/api/camera/frame",
-                            data=buf.tobytes(),
-                            headers={"Content-Type": "image/jpeg"},
-                            timeout=0.35
-                        )
-                    except Exception:
-                        pass
-                import threading
-                threading.Thread(target=_push_live_frame, args=(hud_frame.copy(),), daemon=True).start()
+                stream_worker.push(hud_frame)
 
             # Render Professional Tactical HUD Window locally
             if not headless:
                 cv2.imshow(window_name, hud_frame)
 
                 key = cv2.waitKey(1) & 0xFF
-                if key == ord('q') or key == 27:  # 'q' or ESC
+                if key in (ord('q'), ord('Q'), 17, 27):  # 'q', 'Q', Ctrl+Q (17), or ESC (27)
+                    break
+                elif key == ord('e') or key == ord('E'):
+                    ok, msg = authenticator.append_current_face(frame)
+                    print(f"[Biometrics] Quick-Enroll: {msg}")
+                if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                     break
 
     except KeyboardInterrupt:
         print("\n[AI Engine] Streaming stopped by user (Ctrl+C).")
+    except Exception as e:
+        import traceback
+        print(f"\n[AI Engine] Runtime error: {e}")
+        traceback.print_exc()
     finally:
+        # Silence local and remote/app sirens immediately before waiting on uploads
+        siren.stop()
+        hardware.silence_alarm()
+        try:
+            state_session.post("http://localhost:5000/api/security/siren", json={"action": "stop"}, timeout=1.0)
+        except Exception:
+            pass
+        stream_worker.stop()
+        async_yolo.stop()
+        state_session.close()
         recorder.flush_and_save()
         backend.wait_for_pending_uploads(timeout=15)
-        siren.stop()
         hardware.close()
         cap.release()
         if not headless:

@@ -1,0 +1,62 @@
+[
+  {
+    "modelId": "veh_VEH_6260",
+    "ownerName": "test13",
+    "plate": "KL-14-MG-2029",
+    "vehicleId": "VEH_6260",
+    "vehicleModel": "Modern Luxury SUV",
+    "role": "Registered Owner",
+    "photo": "auth_face_KL_14_MG_2029_1797657076260.jpg",
+    "templateCount": 4,
+    "source": "dealer_registration_4pose",
+    "trainedAt": "2026-12-19T05:11:17Z"
+  },
+  {
+    "modelId": "owner_primary",
+    "ownerName": "Owner",
+    "plate": "KA-19-MG-2026",
+    "vehicleId": "FLEET_01",
+    "vehicleModel": "Modern Luxury SUV",
+    "role": "Primary Owner (CLI/Trained)",
+    "photo": "owner_reference.jpg",
+    "templateCount": 148,
+    "source": "sface_profile",
+    "trainedAt": "2026-12-19T05:05:28Z"
+  },
+  {
+    "modelId": "veh_VEH_7733",
+    "ownerName": "Akash",
+    "plate": "KL-14-MG-2027",
+    "vehicleId": "VEH_7733",
+    "vehicleModel": "audi q7",
+    "role": "Registered Owner",
+    "photo": "auth_face_KL_14_MG_2027_1797572717733.jpg",
+    "trainedAt": "2026-12-18T05:45:17.753Z",
+    "templateCount": 2,
+    "source": "auto_synced_photo"
+  },
+  {
+    "modelId": "veh_VEH_3212",
+    "ownerName": "abhi",
+    "plate": "KA-19-MG-2006",
+    "vehicleId": "VEH_3212",
+    "vehicleModel": "audi q7",
+    "role": "Registered Owner",
+    "photo": "auth_face_KA_19_MG_2006_1794995743212.jpg",
+    "trainedAt": "2026-11-18T09:55:43.215Z",
+    "templateCount": 2,
+    "source": "auto_synced_photo"
+  },
+  {
+    "modelId": "veh_VEH_1891",
+    "ownerName": "abhi",
+    "plate": "KA-19-MG-2025",
+    "vehicleId": "VEH_1891",
+    "vehicleModel": "Audi q7",
+    "role": "Registered Owner",
+    "photo": "auth_face_KA_19_MG_2025_1794995121891.jpg",
+    "trainedAt": "2026-11-18T09:45:21.899Z",
+    "templateCount": 2,
+    "source": "auto_synced_photo"
+  }
+]

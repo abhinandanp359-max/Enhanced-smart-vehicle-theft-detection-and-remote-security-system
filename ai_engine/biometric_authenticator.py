@@ -14,18 +14,19 @@ SFACE_PATH = os.path.join(MODELS_DIR, "face_recognition_sface_2021dec.onnx")
 OWNER_PROFILE_PATH = os.path.join(FACES_DIR, "owner_sface_biometrics.npy")
 OWNER_PHOTO_PATH = os.path.join(FACES_DIR, "owner_reference.jpg")
 
-# Official OpenCV SFace matching threshold for Cosine Similarity:
+MODELS_NPY_DIR = os.path.join(FACES_DIR, "models_npy")
+DB_JSON_PATH = os.path.join(FACES_DIR, "biometric_models_db.json")
 # >= 0.363 means same identity in 1:1 match
 SFACE_MATCH_THRESHOLD = 0.363
 
 # High-Security Parameters for Anti-Theft Authentication:
-# Dual-metric (Cosine + L2-Norm + Centroid + Consensus) prevents impostors while remaining stable over phone cameras.
-HIGH_SEC_COSINE_THRESHOLD = 0.44     # High-security threshold tuned for both webcam and phone streams
-HIGH_SEC_L2_THRESHOLD = 1.06         # Strict L2 Distance threshold (lower is closer; baseline is 1.128)
-HIGH_SEC_CENTROID_THRESHOLD = 0.42   # Candidate face must correlate with owner identity centroid
-HIGH_SEC_TOP3_THRESHOLD = 0.40       # Top-3 multi-angle templates must agree
+# Tuned to OpenCV SFace official benchmarks (0.363 Cosine / 1.128 L2) for reliable owner verification across lighting/angles.
+HIGH_SEC_COSINE_THRESHOLD = 0.363    # Official SFace threshold (rejects impostors while handling indoor/backlit angles)
+HIGH_SEC_L2_THRESHOLD = 1.128        # Official SFace L2 Distance threshold (lower is closer)
+HIGH_SEC_CENTROID_THRESHOLD = 0.34   # Candidate face must correlate with owner identity centroid
+HIGH_SEC_TOP3_THRESHOLD = 0.34       # Top-3 multi-angle templates must agree
 REQUIRED_CONSECUTIVE_FRAMES = 2      # Fast 2-frame initial lock-on
-GRACE_FRAMES_AFTER_AUTH = 12         # Absorbs Wi-Fi stream packet drops and momentary blinks (~0.6s)
+GRACE_FRAMES_AFTER_AUTH = 24         # Absorbs momentary head-down glances & packet drops (~1.2s)
 
 
 class BiometricAuthenticator:
@@ -49,7 +50,7 @@ class BiometricAuthenticator:
             model=YUNET_PATH,
             config="",
             input_size=(640, 480),
-            score_threshold=0.55,
+            score_threshold=0.45,
             nms_threshold=0.3,
             top_k=5
         )
@@ -82,6 +83,8 @@ class BiometricAuthenticator:
         self.enrolled_templates = []
         self.clean_templates = []
         self.centroid = None
+        self.multi_models = []
+        self.last_matched_name = "Authorized Owner"
         self.load_profile()
 
     def reset(self):
@@ -128,10 +131,50 @@ class BiometricAuthenticator:
             except Exception as e:
                 print(f"[Biometrics] Error loading profile: {e}")
         else:
-            print("[Biometrics] No SFace profile found. Run 'python -m ai_engine.train' to enroll.")
+            print("[Biometrics] No legacy SFace profile found; checking multi-model DB.")
+
+        # Load all web-trained & registered multi-person SFace models
+        self.multi_models = []
+        if os.path.exists(DB_JSON_PATH):
+            try:
+                import json
+                with open(DB_JSON_PATH, "r", encoding="utf-8") as f:
+                    meta_list = json.load(f)
+                for m in meta_list:
+                    mid = m.get("modelId")
+                    if not mid or mid == "owner_primary":
+                        continue
+                    safe_id = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in str(mid))
+                    npy_file = os.path.join(MODELS_NPY_DIR, f"{safe_id}.npy")
+                    if not os.path.exists(npy_file):
+                        continue
+                    data = np.load(npy_file, allow_pickle=True).item()
+                    tmpls = []
+                    for t in data.get("templates", []):
+                        if t is not None and t.size == 128:
+                            emb = t.reshape(1, 128).astype(np.float32)
+                            emb /= (np.linalg.norm(emb) + 1e-7)
+                            tmpls.append(emb)
+                    cent = data.get("centroid")
+                    if cent is not None and cent.size == 128:
+                        cent = cent.reshape(1, 128).astype(np.float32)
+                        cent /= (np.linalg.norm(cent) + 1e-7)
+                    elif tmpls:
+                        cent = np.mean(np.vstack(tmpls), axis=0, keepdims=True).astype(np.float32)
+                        cent /= (np.linalg.norm(cent) + 1e-7)
+                    if tmpls:
+                        self.multi_models.append({
+                            "name": f"{m.get('ownerName', 'Owner')} ({m.get('plate', 'VERIFIED')})",
+                            "templates": tmpls,
+                            "centroid": cent,
+                        })
+                if self.multi_models:
+                    print(f"[Biometrics] Multi-Model DB Loaded: {len(self.multi_models)} web-trained driver profiles.")
+            except Exception as e:
+                print(f"[Biometrics] Multi-model DB load notice: {e}")
 
     def is_enrolled(self):
-        return len(self.clean_templates) > 0 and self.centroid is not None
+        return (len(self.clean_templates) > 0 and self.centroid is not None) or len(self.multi_models) > 0
 
     def get_last_embedding(self):
         return self.last_embedding
@@ -254,6 +297,14 @@ class BiometricAuthenticator:
             cv2.imwrite(OWNER_PHOTO_PATH, face_crops_list[0])
         return True, "Enrolled"
 
+    def append_current_face(self, frame):
+        """Captures current frame's face embedding and appends it to the enrolled owner profile."""
+        _, face_box, _ = self.find_face(frame)
+        if self.last_embedding is None or face_box[2] < 25:
+            return False, "No clear face detected to enroll."
+        updated = list(self.enrolled_templates) + [self.last_embedding]
+        return self.enroll_templates(updated, driver_name="Owner")
+
     def authenticate(self, frame, person_bbox):
         """
         High-Security Verification with Anti-Flicker Temporal Hysteresis.
@@ -270,7 +321,7 @@ class BiometricAuthenticator:
             # Absorb momentary occlusion / looking away for authorized owner
             if self.is_currently_authorized and self.grace_frames_left > 0:
                 self.grace_frames_left -= 1
-                return True, "Authorized Owner", 0.90, face_box, landmarks
+                return True, self.last_matched_name, 0.90, face_box, landmarks
             self.is_currently_authorized = False
             self.consecutive_matches = 0
             return False, "Searching Face...", 0.0, face_box, landmarks
@@ -281,33 +332,54 @@ class BiometricAuthenticator:
             return False, "Unenrolled (Run Training)", 0.0, face_box, landmarks
 
         curr_emb = self.last_embedding
+        best_cos = 0.0
+        is_frame_match = False
+        matched_label = "Authorized Owner"
 
-        # 1. Compare against clean enrolled pose templates
-        cos_scores = [
-            float(self.recognizer.match(tmpl, curr_emb, cv2.FaceRecognizerSF_FR_COSINE))
-            for tmpl in self.clean_templates
-        ]
-        l2_scores = [
-            float(self.recognizer.match(tmpl, curr_emb, cv2.FaceRecognizerSF_FR_NORM_L2))
-            for tmpl in self.clean_templates
-        ]
+        # 1. Check primary CLI-trained profile if present
+        if self.clean_templates and self.centroid is not None:
+            cos_scores = [
+                float(self.recognizer.match(tmpl, curr_emb, cv2.FaceRecognizerSF_FR_COSINE))
+                for tmpl in self.clean_templates
+            ]
+            l2_scores = [
+                float(self.recognizer.match(tmpl, curr_emb, cv2.FaceRecognizerSF_FR_NORM_L2))
+                for tmpl in self.clean_templates
+            ]
+            best_cos = max(cos_scores) if cos_scores else 0.0
+            best_l2 = min(l2_scores) if l2_scores else 999.0
+            top3_cos = float(np.mean(sorted(cos_scores, reverse=True)[:min(3, len(cos_scores))])) if cos_scores else 0.0
+            centroid_sim = float(self.recognizer.match(self.centroid, curr_emb, cv2.FaceRecognizerSF_FR_COSINE))
 
-        best_cos = max(cos_scores) if cos_scores else 0.0
-        best_l2 = min(l2_scores) if l2_scores else 999.0
-        top3_cos = float(np.mean(sorted(cos_scores, reverse=True)[:min(3, len(cos_scores))])) if cos_scores else 0.0
+            if (
+                best_cos >= HIGH_SEC_COSINE_THRESHOLD and
+                best_l2 <= HIGH_SEC_L2_THRESHOLD and
+                centroid_sim >= HIGH_SEC_CENTROID_THRESHOLD and
+                top3_cos >= HIGH_SEC_TOP3_THRESHOLD
+            ):
+                is_frame_match = True
+                matched_label = "Authorized Owner"
 
-        # 2. Compare against Core Owner Identity Centroid
-        centroid_sim = float(self.recognizer.match(self.centroid, curr_emb, cv2.FaceRecognizerSF_FR_COSINE)) if self.centroid is not None else best_cos
-
-        # 3. High-Security Verification Decision:
-        is_frame_match = (
-            best_cos >= HIGH_SEC_COSINE_THRESHOLD and
-            best_l2 <= HIGH_SEC_L2_THRESHOLD and
-            centroid_sim >= HIGH_SEC_CENTROID_THRESHOLD and
-            top3_cos >= HIGH_SEC_TOP3_THRESHOLD
-        )
+        # 2. Check all web-registered & trained face models
+        for mm in self.multi_models:
+            tmpls = mm["templates"]
+            cent = mm["centroid"]
+            c_scores = [float(self.recognizer.match(t, curr_emb, cv2.FaceRecognizerSF_FR_COSINE)) for t in tmpls]
+            l_scores = [float(self.recognizer.match(t, curr_emb, cv2.FaceRecognizerSF_FR_NORM_L2)) for t in tmpls]
+            m_cos = max(c_scores) if c_scores else 0.0
+            m_l2 = min(l_scores) if l_scores else 999.0
+            c_sim = float(self.recognizer.match(cent, curr_emb, cv2.FaceRecognizerSF_FR_COSINE)) if cent is not None else m_cos
+            req_cent = 0.32 if len(tmpls) >= 10 else 0.30
+            if m_cos >= HIGH_SEC_COSINE_THRESHOLD and m_l2 <= HIGH_SEC_L2_THRESHOLD and c_sim >= req_cent:
+                if not is_frame_match or m_cos > best_cos:
+                    is_frame_match = True
+                    best_cos = m_cos
+                    matched_label = mm["name"]
+            elif m_cos > best_cos:
+                best_cos = m_cos
 
         if is_frame_match:
+            self.last_matched_name = matched_label
             self.consecutive_matches += 1
             if self.consecutive_matches >= REQUIRED_CONSECUTIVE_FRAMES:
                 self.is_currently_authorized = True
@@ -321,7 +393,7 @@ class BiometricAuthenticator:
 
         if self.is_currently_authorized:
             disp_conf = min(0.99, max(0.88, 0.75 + (best_cos - 0.40) * 0.7))
-            return True, "Authorized Owner", disp_conf, face_box, landmarks
+            return True, self.last_matched_name, disp_conf, face_box, landmarks
 
         # Unauthorized: compute accurate telemetry score
         raw_disp = min(0.40, max(0.05, best_cos * 0.6))
