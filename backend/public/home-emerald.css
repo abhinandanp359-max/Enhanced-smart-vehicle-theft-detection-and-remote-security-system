@@ -569,7 +569,7 @@ body.home-emerald-theme .portal-action-featured {
   body.home-emerald-theme .hero-section {
     min-height: 100vh;
     min-height: 100svh;
-    padding: 78px 16px 20px;
+    padding: 96px 16px 20px;
     gap: 12px;
     background-size: cover;
     background-position: 68% 46%;
@@ -593,7 +593,7 @@ body.home-emerald-theme .portal-action-featured {
     flex-direction: column;
     gap: 12px;
     margin: 0;
-    padding-top: 6px;
+    padding-top: 14px;
     padding-bottom: 6px;
   }
 
@@ -631,7 +631,7 @@ body.home-emerald-theme .portal-action-featured {
     gap: 10px;
     width: 100%;
     margin-top: auto;
-    padding-top: clamp(190px, 26vh, 270px);
+    padding-top: clamp(160px, 22vh, 235px);
   }
 
   body.home-emerald-theme .btn-primary,
