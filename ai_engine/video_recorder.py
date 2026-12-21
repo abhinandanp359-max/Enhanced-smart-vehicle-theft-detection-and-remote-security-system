@@ -12,7 +12,7 @@ from .config import EVIDENCE_DIR, VEHICLE_ID
 
 
 class VideoEvidenceRecorder:
-    def __init__(self, pre_event_seconds=3.0, fps=20, evidence_dir=EVIDENCE_DIR, vehicle_id=VEHICLE_ID):
+    def __init__(self, pre_event_seconds=2.0, fps=12, evidence_dir=EVIDENCE_DIR, vehicle_id=VEHICLE_ID):
         self.fps = fps
         self.max_buffer_len = int(pre_event_seconds * fps)
         self.buffer = collections.deque(maxlen=self.max_buffer_len)

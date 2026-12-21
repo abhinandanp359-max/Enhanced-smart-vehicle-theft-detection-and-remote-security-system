@@ -301,9 +301,9 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
         if c and c.isOpened():
             c.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             c.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
-            c.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-            c.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-            c.set(cv2.CAP_PROP_FPS, 30)
+            c.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            c.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
+            c.set(cv2.CAP_PROP_FPS, 24)
         return c
 
     cap = None
