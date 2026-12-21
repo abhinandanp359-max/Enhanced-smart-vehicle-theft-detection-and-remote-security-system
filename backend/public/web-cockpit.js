@@ -553,12 +553,15 @@
       allVideos.forEach((v) => {
         if (!v) return;
         if (v === active.video) {
+          v.style.display = 'block';
           if (v.srcObject !== aiStream) v.srcObject = aiStream;
           v.play().catch(() => {});
         } else {
+          v.style.display = 'none';
           v.srcObject = null;
         }
       });
+      if (active.canvas) active.canvas.style.display = 'block';
     } else {
       allVideos.forEach((v) => { if (v) v.srcObject = null; });
       updateGatewayStreamFallback();
@@ -592,6 +595,48 @@
       if (ovBar) ovBar.textContent = 'Opening OpenCV AI Surveillance Engine window...';
       if (survBar) survBar.textContent = 'Opening OpenCV Live Cabin Feed...';
 
+    const isCloudHost =
+      window.location.hostname.includes('onrender.com') ||
+      (window.location.protocol === 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname));
+
+    const startBrowserCloudStream = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (!silentOnError) alert('Browser camera access requires HTTPS and camera permissions.');
+        updateCameraBadges('STANDBY', false);
+        return false;
+      }
+      try {
+        aiStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          audio: false,
+        });
+      } catch (constraintErr) {
+        // Fallback for desktop webcams or mobile devices without facingMode/resolution match
+        aiStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      state.aiCameraActive = true;
+      attachCameraStreamToVisibleStage();
+      startAiRenderLoop();
+      updateCameraBadges('LIVE STREAMING', true);
+      if (ovBar) {
+        ovBar.textContent = 'LIVE — Streaming browser camera to Cloud & Mobile App';
+        ovBar.className = 'vg-auth-status-bar authorized';
+      }
+      if (survBar) {
+        survBar.textContent = 'LIVE — Streaming cabin feed to Cloud & Mobile App';
+        survBar.className = 'vg-auth-status-bar authorized';
+      }
+      if (streamPushTimerId) clearInterval(streamPushTimerId);
+      streamPushTimerId = setInterval(pushCompositeFrameToGateway, 65);
+      return true;
+    };
+
+      // On cloud Render host, call getUserMedia directly inside the user click gesture
+      if (isCloudHost) {
+        await startBrowserCloudStream();
+        return;
+      }
+
       const res = await fetch('/api/ai-engine/start', {
         method: 'POST',
         credentials: 'same-origin',
@@ -613,39 +658,18 @@
             clearInterval(fastPoll);
           }
         }, 700);
-      } else if (data?.cloudMode || window.location.hostname.includes('onrender.com')) {
-        // Cloud website mode: use Chrome's webcam and push live frames directly to Render gateway
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          if (!silentOnError) alert('Browser camera access is unavailable in this browser.');
-          updateCameraBadges('STANDBY', false);
-          return;
-        }
-        aiStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
-          audio: false,
-        });
-        state.aiCameraActive = true;
-        attachCameraStreamToVisibleStage();
-        startAiRenderLoop();
-        updateCameraBadges('LIVE STREAMING', true);
-        if (ovBar) {
-          ovBar.textContent = 'LIVE — Streaming browser camera to Cloud & Mobile App';
-          ovBar.className = 'vg-auth-status-bar authorized';
-        }
-        if (survBar) {
-          survBar.textContent = 'LIVE — Streaming cabin feed to Cloud & Mobile App';
-          survBar.className = 'vg-auth-status-bar authorized';
-        }
-        streamPushTimerId = setInterval(pushCompositeFrameToGateway, 65);
+      } else if (data?.cloudMode) {
+        await startBrowserCloudStream();
       } else if (!silentOnError) {
         alert('Could not launch OpenCV AI Engine: ' + (data?.error || 'Server error'));
         updateCameraBadges('STANDBY', false);
       }
     } catch (err) {
       if (!silentOnError) {
-        alert('Could not launch OpenCV AI Engine: ' + err.message);
+        alert('Could not open camera: ' + err.message);
         updateCameraBadges('STANDBY', false);
       }
+      updateCameraBadges('STANDBY', false);
     }
   };
 
