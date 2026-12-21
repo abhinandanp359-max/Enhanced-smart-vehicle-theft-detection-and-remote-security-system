@@ -21,6 +21,10 @@ const {
   resolveUserFromToken,
 } = require('./routes/authAndFamily');
 
+const APK_DOWNLOAD_URL =
+  process.env.APK_DOWNLOAD_URL ||
+  'https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk';
+
 const app = express();
 const server = http.createServer(app);
 
@@ -951,7 +955,7 @@ async function renderFamilyJoinPage(req, res) {
       <div class="code">${esc(code || '------')}</div>
     </div>
     <a class="btn btn-primary" href="${esc(appDeepLink)}">Open VehicleGuard App (Activate Login)</a>
-    <a class="btn btn-secondary" href="${esc(expoLink)}">Open in Expo Go</a>
+    <a class="btn btn-secondary" href="${esc(APK_DOWNLOAD_URL)}">Download VehicleGuard App (.apk)</a>
     <button class="btn btn-secondary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}').then(()=>{this.textContent='Code Copied!'})">Copy 6-Digit Code</button>
   </div>
 </body>
@@ -961,15 +965,19 @@ async function renderFamilyJoinPage(req, res) {
 app.get('/join/:codeOrId', renderFamilyJoinPage);
 app.get('/join', renderFamilyJoinPage);
 
+app.get('/download-app', (req, res) => {
+  res.redirect(302, APK_DOWNLOAD_URL);
+});
+
 app.get('/api/mobile/qr', (req, res) => {
   try {
     const lanIp = getLanIp();
-    const expoUrl = `exp://${lanIp}:8081`;
+    const apkDownloadUrl = APK_DOWNLOAD_URL;
     const webControlUrl = `http://localhost:${PORT}/dealer-dashboard.html?tab=control`;
     let svg = null;
     try {
-      const { toQR } = require(path.join(__dirname, '..', 'VehicleGuardAI_Mobile_New', 'node_modules', 'toqr'));
-      const matrix = toQR(expoUrl);
+      const { toQR } = require(path.join(__dirname, 'utils', 'toqr'));
+      const matrix = toQR(apkDownloadUrl);
       const size = Math.round(Math.sqrt(matrix.length));
       const border = 4;
       const fullSize = size + border * 2;
@@ -989,8 +997,9 @@ app.get('/api/mobile/qr', (req, res) => {
     }
     res.json({
       success: true,
-      expoUrl,
-      gatewayUrl: `http://${lanIp}:${PORT}`,
+      apkDownloadUrl,
+      gatewayUrl: `https://vehicleguard-ai-backend.onrender.com`,
+      localGatewayUrl: `http://${lanIp}:${PORT}`,
       webControlUrl,
       svg
     });

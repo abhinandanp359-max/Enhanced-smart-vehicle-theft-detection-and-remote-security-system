@@ -75,7 +75,7 @@ const createApiClient = () => {
   }
   return axios.create({
     baseURL: getBackendUrl(),
-    timeout: 9000,
+    timeout: 25000,
     headers,
   });
 };

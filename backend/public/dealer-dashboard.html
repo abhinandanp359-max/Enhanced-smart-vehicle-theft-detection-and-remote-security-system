@@ -1025,18 +1025,24 @@
         <button type="button" onclick="copyHandoverCredentials(this)" class="btn-secondary" style="padding:7px 12px; font-size:0.78rem;">Copy Credentials</button>
       </div>
 
-      <div style="max-width:480px; margin:0 auto;">
-        <!-- Option 1: Mobile App QR Scanner -->
-        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:14px; padding:22px; text-align:center;">
-          <span class="vg-badge gold" style="margin-bottom:10px;">MOBILE PHONE APP</span>
-          <h3 style="color:#fff; font-size:1.05rem; margin:0 0 8px;">Scan with Expo Go</h3>
-          <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 14px;">
-            Scan this QR code from the customer's phone in Expo Go to open and sign into the VehicleGuard app.
+      <div style="max-width:520px; margin:0 auto;">
+        <!-- Standalone APK Download Button + Chrome QR Scanner -->
+        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border-strong); border-radius:16px; padding:22px; text-align:center;">
+          <span class="vg-badge gold" style="margin-bottom:10px;">ANDROID STANDALONE APP (.APK)</span>
+          <h3 style="color:#fff; font-size:1.08rem; margin:0 0 8px;">Download &amp; Install VehicleGuard AI</h3>
+          <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 16px;">
+            Click the button below to download directly, or scan the QR code with the customer's phone camera to open &amp; download directly in Chrome.
           </p>
+
+          <a id="handoverDownloadApkBtn" href="https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk" download="VehicleGuardAI.apk" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:340px; padding:12px 18px; font-size:0.92rem; font-weight:800; text-decoration:none; margin-bottom:16px;">
+            ⬇ Download VehicleGuard AI (.apk)
+          </a>
+
+          <div style="margin-bottom:6px; font-size:0.74rem; font-weight:800; color:var(--vg-emerald-bright); letter-spacing:0.06em;">SCAN WITH PHONE CAMERA (OPENS CHROME DOWNLOAD)</div>
           <div id="handoverQrContainer" style="display:inline-flex; padding:10px; background:#ffffff; border-radius:12px; border:2px solid var(--vg-emerald-bright); margin-bottom:12px;"></div>
           <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
-            <code id="handoverExpoUrl" style="font-size:0.78rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px;">exp://10.68.174.170:8081</code>
-            <button type="button" onclick="copyHandoverUrl('handoverExpoUrl', this)" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;">Copy</button>
+            <code id="handoverApkUrl" style="font-size:0.72rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px; word-break:break-all; max-width:340px;">https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk</code>
+            <button type="button" onclick="copyHandoverUrl('handoverApkUrl', this)" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;">Copy Link</button>
           </div>
         </div>
       </div>

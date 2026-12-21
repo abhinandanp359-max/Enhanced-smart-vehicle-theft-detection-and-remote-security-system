@@ -1222,10 +1222,14 @@
     const imgEl = document.getElementById('handoverVehImg');
     if (imgEl) imgEl.src = regInfo?.vehicleImage || '/car_suv.jpg';
 
+    const defaultApkUrl = 'https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk';
     const qrBox = document.getElementById('handoverQrContainer');
-    const expoUrlEl = document.getElementById('handoverExpoUrl');
+    const apkUrlEl = document.getElementById('handoverApkUrl');
+    const downloadBtnEl = document.getElementById('handoverDownloadApkBtn');
     const webUrlEl = document.getElementById('handoverWebUrl');
-    if (qrBox) qrBox.innerHTML = '<div style="padding:36px; color:#64748b; font-size:0.82rem;">Generating QR...</div>';
+    if (qrBox) qrBox.innerHTML = '<div style="padding:36px; color:#64748b; font-size:0.82rem;">Generating APK QR...</div>';
+    if (apkUrlEl) apkUrlEl.textContent = defaultApkUrl;
+    if (downloadBtnEl) downloadBtnEl.href = defaultApkUrl;
     if (webUrlEl) webUrlEl.textContent = `${window.location.origin}/dealer-dashboard.html?tab=control`;
 
     modal.style.display = 'flex';
@@ -1233,11 +1237,12 @@
     try {
       const res = await fetch('/api/mobile/qr');
       const data = await res.json();
+      const liveApkUrl = data?.apkDownloadUrl || defaultApkUrl;
+      if (apkUrlEl) apkUrlEl.textContent = liveApkUrl;
+      if (downloadBtnEl) downloadBtnEl.href = liveApkUrl;
       if (data && data.svg && qrBox) qrBox.innerHTML = data.svg;
-      else if (qrBox) qrBox.innerHTML = '<img src="/expo_qr.png" alt="Expo Go QR" style="width:210px; height:210px;">';
-      if (expoUrlEl && data?.expoUrl) expoUrlEl.textContent = data.expoUrl;
     } catch (e) {
-      if (qrBox) qrBox.innerHTML = '<img src="/expo_qr.png" alt="Expo Go QR" style="width:210px; height:210px;">';
+      if (qrBox) qrBox.innerHTML = '<div style="padding:18px; color:#0f172a; font-size:0.8rem;">Use Download button above</div>';
     }
   };
 
