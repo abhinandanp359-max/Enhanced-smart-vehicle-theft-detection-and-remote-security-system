@@ -5,6 +5,7 @@ Formats security events with rich JSON, live GPS coordinates, and dispatches to 
 """
 import json
 import os
+import re
 import threading
 import time
 import urllib.parse
@@ -14,7 +15,9 @@ from .config import (
     BACKEND_URL, VEHICLE_ID, EVIDENCE_DIR,
     GPS_MODE, VEHICLE_LATITUDE, VEHICLE_LONGITUDE, VEHICLE_LOCATION_NAME,
     TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
-    WHATSAPP_PHONE, WHATSAPP_API_KEY
+    WHATSAPP_PHONE, WHATSAPP_API_KEY,
+    WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_RECIPIENT_PHONES,
+    WHATSAPP_TEMPLATE_NAME, WHATSAPP_TEMPLATE_LANG, WHATSAPP_GRAPH_VERSION
 )
 
 
@@ -239,6 +242,9 @@ class BackendClient:
         except Exception as e:
             print(f"[Telegram] Error delivering video to phone: {e}")
 
+        # Also deliver video clip to WhatsApp (Meta WhatsApp Cloud API)
+        self._send_whatsapp_video_alert(video_path)
+
         # Also deliver video clip to Mobile App backend server
         try:
             with open(video_path, "rb") as video_file:
@@ -343,7 +349,7 @@ class BackendClient:
 
         threading.Thread(
             target=self._send_whatsapp_alert,
-            args=(payload,),
+            args=(payload, snapshot_path, video_path),
             daemon=True
         ).start()
 
@@ -461,8 +467,180 @@ class BackendClient:
         except Exception as e:
             print(f"[Telegram] Error sending video clip: {e}")
 
-    def _send_whatsapp_alert(self, payload):
-        """Sends instant WhatsApp alert via CallMeBot webhook if configured."""
+    def _get_meta_whatsapp_config(self):
+        """Reads active Meta WhatsApp Cloud API credentials and cleaned recipient phone list."""
+        token = (WHATSAPP_TOKEN or os.getenv("WHATSAPP_TOKEN", "")).strip()
+        phone_number_id = (WHATSAPP_PHONE_NUMBER_ID or os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")).strip()
+        graph_version = (WHATSAPP_GRAPH_VERSION or os.getenv("WHATSAPP_GRAPH_VERSION", "v21.0")).strip() or "v21.0"
+        raw_recipients = ",".join(
+            part for part in [
+                WHATSAPP_RECIPIENT_PHONES or os.getenv("WHATSAPP_RECIPIENT_PHONES", ""),
+                WHATSAPP_PHONE or os.getenv("WHATSAPP_PHONE", ""),
+            ] if part
+        )
+        recipients = []
+        seen = set()
+        for raw in raw_recipients.split(","):
+            digits = re.sub(r"\D", "", raw.strip())
+            if len(digits) >= 8 and digits not in seen:
+                seen.add(digits)
+                recipients.append(digits)
+        return token, phone_number_id, graph_version, recipients
+
+    def _meta_whatsapp_upload_media(self, phone_number_id, token, graph_version, file_path, mime_type):
+        """Uploads a local photo or MP4 video to Meta WhatsApp Cloud API and returns its media_id."""
+        if not file_path or not os.path.exists(file_path):
+            return None
+        media_url = f"https://graph.facebook.com/{graph_version}/{phone_number_id}/media"
+        headers = {"Authorization": f"Bearer {token}"}
+        try:
+            with open(file_path, "rb") as fh:
+                resp = requests.post(
+                    media_url,
+                    headers=headers,
+                    data={"messaging_product": "whatsapp", "type": mime_type},
+                    files={"file": (os.path.basename(file_path), fh, mime_type)},
+                    timeout=60,
+                )
+            data = resp.json() if resp.content else {}
+            if resp.status_code in (200, 201) and data.get("id"):
+                return data["id"]
+            print(f"[WhatsApp Meta] Media upload failed ({resp.status_code}): {resp.text}")
+        except Exception as e:
+            print(f"[WhatsApp Meta] Media upload error: {e}")
+        return None
+
+    def _meta_whatsapp_send_message(self, phone_number_id, token, graph_version, to_phone, message_body):
+        """Sends a WhatsApp message via Meta Graph API. Returns (ok, error_code, response_json)."""
+        url = f"https://graph.facebook.com/{graph_version}/{phone_number_id}/messages"
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        body = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": to_phone,
+            **message_body,
+        }
+        try:
+            resp = requests.post(url, headers=headers, json=body, timeout=20)
+            data = resp.json() if resp.content else {}
+            if resp.status_code in (200, 201):
+                return True, None, data
+            err = data.get("error", {}) if isinstance(data, dict) else {}
+            err_code = err.get("code")
+            print(f"[WhatsApp Meta] Send to {to_phone} failed ({resp.status_code}, code={err_code}): {resp.text}")
+            return False, err_code, data
+        except Exception as e:
+            print(f"[WhatsApp Meta] Send message error ({to_phone}): {e}")
+            return False, None, {}
+
+    def _send_meta_whatsapp_template_fallback(self, phone_number_id, token, graph_version, to_phone, payload):
+        """Sends an approved Meta WhatsApp utility template when outside the 24h chat window."""
+        tpl_name = (WHATSAPP_TEMPLATE_NAME or os.getenv("WHATSAPP_TEMPLATE_NAME", "")).strip()
+        tpl_lang = (WHATSAPP_TEMPLATE_LANG or os.getenv("WHATSAPP_TEMPLATE_LANG", "en_US")).strip() or "en_US"
+        if not tpl_name:
+            print(
+                "[WhatsApp Meta] Outside 24h session window (code 131047). "
+                "Send 'Hi' from your phone to your Meta WhatsApp Business test number once every 24h, "
+                "or set WHATSAPP_TEMPLATE_NAME in .env."
+            )
+            return
+        gps = payload.get("gps", {})
+        tpl_body = {
+            "type": "template",
+            "template": {
+                "name": tpl_name,
+                "language": {"code": tpl_lang},
+            },
+        }
+        ok, _, _ = self._meta_whatsapp_send_message(phone_number_id, token, graph_version, to_phone, tpl_body)
+        if ok:
+            print(f"[OK] [WhatsApp Meta] Template fallback '{tpl_name}' sent to {to_phone} ({gps.get('google_maps_url', '')})")
+
+    def _send_whatsapp_alert(self, payload, snapshot_path=None, video_path=None):
+        """Dispatches rich WhatsApp alert (Photo + Caption + Native GPS Map Pin) via Meta Cloud API, or CallMeBot fallback."""
+        token, phone_number_id, graph_version, recipients = self._get_meta_whatsapp_config()
+
+        if token and phone_number_id and recipients:
+            gps_info = payload.get("gps", {})
+            caption = (
+                f"🚨 *CRITICAL VEHICLE THEFT ALERT!* 🚨\n\n"
+                f"🚗 *Vehicle ID:* `{payload['vehicle_id']}`\n"
+                f"⚠️ *Status:* UNAUTHORIZED INTRUDER IN DRIVER SEAT\n"
+                f"⏱️ *Duration:* {payload['duration_seconds']}s (Siren Triggered)\n"
+                f"🎯 *Confidence:* {int(float(payload['confidence']) * 100)}%\n"
+                f"🕒 *Time:* {payload['timestamp']}\n\n"
+                f"📍 *Location:* {gps_info.get('location_name', 'Live GPS')}\n"
+                f"🌐 Google Maps: {gps_info.get('google_maps_url', '')}\n\n"
+                f"📢 *Action:* High-decibel alarm sounding! Evidence captured."
+            )
+
+            photo_media_id = None
+            if snapshot_path and os.path.exists(snapshot_path):
+                photo_media_id = self._meta_whatsapp_upload_media(
+                    phone_number_id, token, graph_version, snapshot_path, "image/jpeg"
+                )
+
+            video_media_id = None
+            if video_path and os.path.exists(video_path):
+                video_media_id = self._meta_whatsapp_upload_media(
+                    phone_number_id, token, graph_version, video_path, "video/mp4"
+                )
+
+            for to_phone in recipients:
+                # 1. Send Intruder Photo + Alert Caption (or text fallback)
+                if photo_media_id:
+                    msg_body = {"type": "image", "image": {"id": photo_media_id, "caption": caption}}
+                else:
+                    msg_body = {"type": "text", "text": {"preview_url": True, "body": caption}}
+
+                ok, err_code, _ = self._meta_whatsapp_send_message(
+                    phone_number_id, token, graph_version, to_phone, msg_body
+                )
+                if ok:
+                    print(f"[OK] [WhatsApp Meta] Intruder photo alert sent to {to_phone}!")
+                elif err_code == 131047:
+                    self._send_meta_whatsapp_template_fallback(
+                        phone_number_id, token, graph_version, to_phone, payload
+                    )
+                    continue
+
+                # 2. Send Interactive Native GPS Location Map Pin
+                gps_lat = gps_info.get("latitude")
+                gps_lng = gps_info.get("longitude")
+                if gps_lat is not None and gps_lng is not None:
+                    loc_body = {
+                        "type": "location",
+                        "location": {
+                            "latitude": float(gps_lat),
+                            "longitude": float(gps_lng),
+                            "name": gps_info.get("location_name") or f"Vehicle {payload['vehicle_id']}",
+                            "address": f"VehicleGuard Security Alert ({payload['vehicle_id']})",
+                        },
+                    }
+                    loc_ok, _, _ = self._meta_whatsapp_send_message(
+                        phone_number_id, token, graph_version, to_phone, loc_body
+                    )
+                    if loc_ok:
+                        print(f"[OK] [WhatsApp Meta] Interactive GPS Map Pin sent to {to_phone}: ({gps_lat}, {gps_lng})")
+
+                # 3. Send Video immediately if already supplied
+                if video_media_id:
+                    vid_body = {
+                        "type": "video",
+                        "video": {
+                            "id": video_media_id,
+                            "caption": f"📹 5-Second Intruder Video Clip (Vehicle: {payload['vehicle_id']})",
+                        },
+                    }
+                    self._meta_whatsapp_send_message(
+                        phone_number_id, token, graph_version, to_phone, vid_body
+                    )
+            return
+
+        # Legacy CallMeBot text-only fallback if configured without Meta Cloud API credentials
         if not WHATSAPP_PHONE or not WHATSAPP_API_KEY:
             return
 
@@ -483,4 +661,47 @@ class BackendClient:
                 print("[OK] [WhatsApp] Instant alert dispatched to phone successfully!")
         except Exception as e:
             print(f"[WhatsApp] Notification error: {e}")
+
+    def _send_whatsapp_video_alert(self, video_path):
+        """Uploads and dispatches the recorded 5-second MP4 clip to Meta WhatsApp Cloud API."""
+        token, phone_number_id, graph_version, recipients = self._get_meta_whatsapp_config()
+        if not (token and phone_number_id and recipients and video_path and os.path.exists(video_path)):
+            return
+
+        print(f"[WhatsApp Meta] Uploading 5s incident video clip: {os.path.basename(video_path)}...")
+        video_media_id = self._meta_whatsapp_upload_media(
+            phone_number_id, token, graph_version, video_path, "video/mp4"
+        )
+        if not video_media_id:
+            return
+
+        caption = f"📹 5-Second Intruder Video Evidence Clip (Vehicle: {self.vehicle_id})"
+        for to_phone in recipients:
+            ok, err_code, _ = self._meta_whatsapp_send_message(
+                phone_number_id,
+                token,
+                graph_version,
+                to_phone,
+                {"type": "video", "video": {"id": video_media_id, "caption": caption}},
+            )
+            if ok:
+                print(f"[OK] [WhatsApp Meta] Video evidence clip delivered to {to_phone}!")
+            elif err_code and err_code != 131047:
+                # Fallback to document attachment if WhatsApp rejects mp4v codec preview
+                doc_ok, _, _ = self._meta_whatsapp_send_message(
+                    phone_number_id,
+                    token,
+                    graph_version,
+                    to_phone,
+                    {
+                        "type": "document",
+                        "document": {
+                            "id": video_media_id,
+                            "filename": os.path.basename(video_path),
+                            "caption": caption,
+                        },
+                    },
+                )
+                if doc_ok:
+                    print(f"[OK] [WhatsApp Meta] Video clip delivered as MP4 file to {to_phone}!")
 
