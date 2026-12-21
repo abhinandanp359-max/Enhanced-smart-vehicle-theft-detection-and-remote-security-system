@@ -1328,16 +1328,59 @@ body.vg-platform-body {
 }
 
 @media (max-width: 640px) {
+  html,
+  body.vg-platform-body {
+    overflow-x: hidden;
+  }
   .vg-topbar-subtitle,
   .vg-status-pill,
-  .vg-admin-chip span.vg-admin-label-prefix {
+  .vg-admin-chip {
     display: none;
   }
+  .vg-topbar {
+    height: auto;
+    min-height: 60px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .vg-topbar-left {
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .vg-topbar-title {
+    font-size: 0.94rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vg-topbar-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .vg-topbar-right button {
+    padding: 7px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap;
+  }
   .vg-hero-banner {
-    padding: 22px 18px;
+    padding: 20px 16px;
+  }
+  .vg-hero-title {
+    font-size: 1.55rem;
+  }
+  .vg-hero-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .vg-hero-actions button {
+    width: 100%;
+    justify-content: center;
   }
   .vg-card {
-    padding: 18px;
+    padding: 16px;
   }
   .vg-topbar-right .btn-primary span.vg-cta-text-full {
     display: none;
