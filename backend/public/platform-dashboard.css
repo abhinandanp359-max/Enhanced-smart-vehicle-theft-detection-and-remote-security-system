@@ -1385,6 +1385,38 @@ body.vg-platform-body {
   .vg-topbar-right .btn-primary span.vg-cta-text-full {
     display: none;
   }
+  .camera-viewport-wrap {
+    aspect-ratio: 3 / 4;
+    min-height: 320px;
+  }
+  .camera-hud-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .camera-hud-top .vg-badge {
+    font-size: 0.64rem;
+    padding: 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .camera-hud-bottom {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+  }
+  .hud-instruction-badge {
+    font-size: 0.72rem;
+    padding: 5px 12px;
+    gap: 6px;
+  }
+  #hudSubInstruction {
+    font-size: 0.68rem !important;
+    margin-top: 4px !important;
+  }
 }
 
 /* ===================================================================

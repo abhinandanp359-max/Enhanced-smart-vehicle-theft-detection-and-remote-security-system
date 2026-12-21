@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +8,14 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
-  <link rel="stylesheet" href="/platform-dashboard.css?v=7">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/platform-dashboard.css?v=8">
 </head>
+
 <body class="vg-platform-body">
 
   <!-- ===================================================================
@@ -27,7 +31,8 @@
       </div>
       <span class="admin-auth-kicker">High-Security Admin Portal</span>
       <p class="admin-auth-sub">
-        Enter your administrator credentials to unlock VehicleGuard AI Security Operations &amp; Dealer Fleet Management.
+        Enter your administrator credentials to unlock VehicleGuard AI Security Operations &amp; Dealer Fleet
+        Management.
       </p>
 
       <div id="adminLoginError" class="admin-auth-error"></div>
@@ -35,14 +40,17 @@
       <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" autocomplete="on">
         <div class="form-group">
           <label class="form-label" for="adminUsernameInput">Admin Name</label>
-          <input type="text" id="adminUsernameInput" class="form-input" placeholder="Enter admin username" required autocomplete="username" autofocus>
+          <input type="text" id="adminUsernameInput" class="form-input" placeholder="Enter admin username" required
+            autocomplete="username" autofocus>
         </div>
 
         <div class="form-group" style="margin-bottom:22px;">
           <label class="form-label" for="adminPasswordInput">Password</label>
           <div class="password-wrap">
-            <input type="password" id="adminPasswordInput" class="form-input" placeholder="Enter admin password" required autocomplete="current-password">
-            <button type="button" class="toggle-pass-btn" onclick="toggleAdminPassword()" id="togglePassBtn">SHOW</button>
+            <input type="password" id="adminPasswordInput" class="form-input" placeholder="Enter admin password"
+              required autocomplete="current-password">
+            <button type="button" class="toggle-pass-btn" onclick="toggleAdminPassword()"
+              id="togglePassBtn">SHOW</button>
           </div>
         </div>
 
@@ -52,7 +60,8 @@
       </form>
 
       <div style="text-align:center; margin-top:18px;">
-        <a href="/index.html" style="font-size:0.86rem; color:var(--vg-text-secondary); text-decoration:none;">&larr; Back to Home</a>
+        <a href="/index.html" style="font-size:0.86rem; color:var(--vg-text-secondary); text-decoration:none;">&larr;
+          Back to Home</a>
       </div>
     </div>
   </div>
@@ -92,7 +101,8 @@
             <span>Dashboard Overview</span>
           </button>
 
-          <button type="button" class="vg-nav-item" data-view="surveillance" onclick="navigatePlatformView('surveillance')">
+          <button type="button" class="vg-nav-item" data-view="surveillance"
+            onclick="navigatePlatformView('surveillance')">
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
@@ -148,7 +158,9 @@
           <div class="vg-sidebar-veh-card">
             <img id="sidebarVehImg" src="/car_suv.jpg" alt="Active Vehicle">
             <div style="min-width:0;">
-              <div id="sidebarVehPlate" style="font-size:0.82rem; font-weight:700; color:#fff; font-family:var(--vg-font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">KA-19-MG-2026</div>
+              <div id="sidebarVehPlate"
+                style="font-size:0.82rem; font-weight:700; color:#fff; font-family:var(--vg-font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                KA-19-MG-2026</div>
               <div id="sidebarVehMode" style="font-size:0.74rem; color:var(--vg-emerald-bright);">PERIMETER ARMED</div>
             </div>
           </div>
@@ -160,7 +172,8 @@
         <!-- HEADER NAVIGATION -->
         <header class="vg-topbar">
           <div class="vg-topbar-left">
-            <button type="button" class="vg-mobile-menu-btn" id="mobileMenuToggleBtn" onclick="toggleMobileSidebar()" aria-label="Toggle Menu">
+            <button type="button" class="vg-mobile-menu-btn" id="mobileMenuToggleBtn" onclick="toggleMobileSidebar()"
+              aria-label="Toggle Menu">
               <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <line x1="3" y1="6" x2="21" y2="6"></line>
                 <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -187,7 +200,8 @@
               <span id="adminUserBadge">ADMIN</span>
             </div>
 
-            <button type="button" class="vg-btn-gold" id="topbarDashboardBtn" onclick="navigatePlatformView('overview')" style="padding:9px 15px; font-size:0.84rem;">
+            <button type="button" class="vg-btn-gold" id="topbarDashboardBtn" onclick="navigatePlatformView('overview')"
+              style="padding:9px 15px; font-size:0.84rem;">
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <rect x="3" y="3" width="7" height="7" rx="1"></rect>
                 <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -197,12 +211,15 @@
               <span>Dashboard</span>
             </button>
 
-            <button type="button" class="btn-primary" id="navNewRegBtn" onclick="navigatePlatformView('fleet', { scrollToForm: true })" style="padding:9px 16px; font-size:0.84rem;">
+            <button type="button" class="btn-primary" id="navNewRegBtn"
+              onclick="navigatePlatformView('fleet', { scrollToForm: true })"
+              style="padding:9px 16px; font-size:0.84rem;">
               <span>+</span>
               <span class="vg-cta-text-full">New Registration</span>
             </button>
 
-            <button type="button" id="adminLogoutBtn" onclick="handleAdminLogout()" class="btn-secondary" style="padding:9px 14px; font-size:0.84rem;">
+            <button type="button" id="adminLogoutBtn" onclick="handleAdminLogout()" class="btn-secondary"
+              style="padding:9px 14px; font-size:0.84rem;">
               Logout
             </button>
           </div>
@@ -212,25 +229,33 @@
         <main class="vg-content">
 
           <!-- GLOBAL EMERGENCY INTRUSION BANNER -->
-          <div id="globalAlarmBanner" style="display:none; background:rgba(244,63,94,0.18); border:1px solid #f43f5e; border-radius:14px; padding:16px 20px; margin-bottom:22px; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <div id="globalAlarmBanner"
+            style="display:none; background:rgba(244,63,94,0.18); border:1px solid #f43f5e; border-radius:14px; padding:16px 20px; margin-bottom:22px; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
             <div style="display:flex; align-items:flex-start; gap:12px; flex:1; min-width:260px;">
-              <span style="width:12px; height:12px; margin-top:5px; border-radius:50%; background:#f43f5e; box-shadow:0 0 12px #f43f5e; flex-shrink:0;"></span>
+              <span
+                style="width:12px; height:12px; margin-top:5px; border-radius:50%; background:#f43f5e; box-shadow:0 0 12px #f43f5e; flex-shrink:0;"></span>
               <div>
-                <div style="color:#fda4af; font-weight:800; font-size:0.98rem;" id="globalAlarmTitle">WARNING: UNAUTHORIZED INTRUDER DETECTED &mdash; 110dB SIREN ACTIVE</div>
-                <div style="color:#f1f5f9; font-size:0.86rem; margin-top:3px;" id="globalAlarmMsg">Security breach detected inside vehicle cabin. Evidence captured &amp; deterrent active.</div>
-                <div style="color:#2df895; font-size:0.82rem; font-family:var(--vg-font-mono); margin-top:5px;" id="globalAlarmLocation">
+                <div style="color:#fda4af; font-weight:800; font-size:0.98rem;" id="globalAlarmTitle">WARNING:
+                  UNAUTHORIZED INTRUDER DETECTED &mdash; 110dB SIREN ACTIVE</div>
+                <div style="color:#f1f5f9; font-size:0.86rem; margin-top:3px;" id="globalAlarmMsg">Security breach
+                  detected inside vehicle cabin. Evidence captured &amp; deterrent active.</div>
+                <div style="color:#2df895; font-size:0.82rem; font-family:var(--vg-font-mono); margin-top:5px;"
+                  id="globalAlarmLocation">
                   Location: Solapur-Mangalore Highway Corridor, Moodabidri (13.04427&deg; N, 74.97795&deg; E)
                 </div>
               </div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" onclick="openLatestAlertModal()" class="btn-secondary" style="padding:8px 14px; font-size:0.82rem;">
+              <button type="button" onclick="openLatestAlertModal()" class="btn-secondary"
+                style="padding:8px 14px; font-size:0.82rem;">
                 View Warning Alert
               </button>
-              <a id="globalAlarmMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="vg-btn-gold" style="padding:8px 14px; font-size:0.82rem;">
+              <a id="globalAlarmMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank"
+                class="vg-btn-gold" style="padding:8px 14px; font-size:0.82rem;">
                 Location Map &rarr;
               </a>
-              <button type="button" onclick="toggleCockpitSiren(false)" class="vg-btn-danger" style="padding:9px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:700;">
+              <button type="button" onclick="toggleCockpitSiren(false)" class="vg-btn-danger"
+                style="padding:9px 18px; border-radius:10px; border:none; cursor:pointer; font-weight:700;">
                 Silence Siren
               </button>
             </div>
@@ -246,14 +271,16 @@
                 <span class="vg-hero-eyebrow">ACTIVE TELEMETRY &amp; BIOMETRIC DEFENSE</span>
                 <h1 class="vg-hero-title">Live Monitoring. Complete Control.</h1>
                 <p class="vg-hero-desc">
-                  AI-powered vehicle security combining real-time cabin surveillance, multi-angle facial identity verification, live GPS telemetry, and instant remote deterrence.
+                  AI-powered vehicle security combining real-time cabin surveillance, multi-angle facial identity
+                  verification, live GPS telemetry, and instant remote deterrence.
                 </p>
               </div>
               <div class="vg-hero-actions">
                 <button type="button" class="btn-primary" onclick="navigatePlatformView('surveillance')">
                   Open Live Camera
                 </button>
-                <button type="button" class="vg-btn-gold" onclick="navigatePlatformView('fleet', { scrollToForm: true })">
+                <button type="button" class="vg-btn-gold"
+                  onclick="navigatePlatformView('fleet', { scrollToForm: true })">
                   Register Vehicle
                 </button>
               </div>
@@ -266,7 +293,8 @@
                 <div class="vg-card-header">
                   <h2 class="vg-card-title">
                     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                      </path>
                       <circle cx="12" cy="13" r="4"></circle>
                     </svg>
                     Live AI Camera &amp; App Control
@@ -279,8 +307,10 @@
                   <img id="ovGatewayStreamImg" class="vg-stream-img" alt="Gateway Camera Feed" style="display:none;">
                   <canvas id="ovAiCanvas"></canvas>
                   <div class="vg-camera-standby" id="ovCameraStandby">
-                    <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" style="color:var(--vg-emerald-bright);">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <svg width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"
+                      style="color:var(--vg-emerald-bright);">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                      </path>
                       <circle cx="12" cy="13" r="4"></circle>
                     </svg>
                     <div style="font-weight:700; color:#fff; font-size:0.96rem;">Cabin Optical Feed Ready</div>
@@ -294,10 +324,14 @@
                   <div class="vg-fs-controls-overlay">
                     <span class="vg-badge armed js-fs-mode-badge">PERIMETER ARMED</span>
                     <div class="vg-fs-btn-group">
-                      <button type="button" class="vg-fs-btn arm js-fs-arm active" onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
-                      <button type="button" class="vg-fs-btn trusted js-fs-trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
-                      <button type="button" class="vg-fs-btn disarm js-fs-disarm" onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
-                      <button type="button" class="vg-fs-btn siren js-fs-siren" onclick="toggleCockpitSiren()">Siren</button>
+                      <button type="button" class="vg-fs-btn arm js-fs-arm active"
+                        onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
+                      <button type="button" class="vg-fs-btn trusted js-fs-trusted"
+                        onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
+                      <button type="button" class="vg-fs-btn disarm js-fs-disarm"
+                        onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
+                      <button type="button" class="vg-fs-btn siren js-fs-siren"
+                        onclick="toggleCockpitSiren()">Siren</button>
                       <button type="button" class="vg-fs-btn" onclick="captureWebSnapshot()">Snapshot</button>
                       <button type="button" class="vg-fs-btn" onclick="exitStageFullscreen()">Exit Fullscreen</button>
                     </div>
@@ -316,11 +350,13 @@
                     <button type="button" class="btn-secondary" onclick="captureWebSnapshot()">
                       Snapshot
                     </button>
-                    <button type="button" class="btn-secondary" onclick="requestStageFullscreen('ovCameraViewportWrap')">
+                    <button type="button" class="btn-secondary"
+                      onclick="requestStageFullscreen('ovCameraViewportWrap')">
                       Fullscreen
                     </button>
                   </div>
-                  <button type="button" class="vg-btn-gold" onclick="navigatePlatformView('control')" style="padding:9px 14px; font-size:0.82rem;">
+                  <button type="button" class="vg-btn-gold" onclick="navigatePlatformView('control')"
+                    style="padding:9px 14px; font-size:0.82rem;">
                     App Controls &rarr;
                   </button>
                 </div>
@@ -342,7 +378,9 @@
                   <img id="ovVehImg" src="/car_suv.jpg" alt="Active Vehicle">
                   <div style="min-width:0;">
                     <div id="ovVehName" style="font-size:1.05rem; font-weight:800; color:#fff;">Modern Luxury SUV</div>
-                    <div id="ovVehPlate" style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">KA-19-MG-2026</div>
+                    <div id="ovVehPlate"
+                      style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">
+                      KA-19-MG-2026</div>
                     <div id="ovVehOwner" style="font-size:0.82rem; color:var(--vg-text-secondary);">Owner: Abhinav</div>
                   </div>
                 </div>
@@ -362,7 +400,8 @@
                   </div>
                   <div class="vg-metric-box">
                     <div class="vg-metric-label">GPS Signal Status</div>
-                    <div class="vg-metric-val" style="color:var(--vg-emerald-bright);" id="ovGpsSignal">LOCKED &bull; HIGH ACCURACY</div>
+                    <div class="vg-metric-val" style="color:var(--vg-emerald-bright);" id="ovGpsSignal">LOCKED &bull;
+                      HIGH ACCURACY</div>
                   </div>
                 </div>
 
@@ -390,7 +429,8 @@
                   </h3>
                 </div>
                 <div class="vg-mode-grid">
-                  <button type="button" id="ovBtnArm" class="vg-mode-btn active" onclick="sendCockpitSecurityMode('ARMED')">
+                  <button type="button" id="ovBtnArm" class="vg-mode-btn active"
+                    onclick="sendCockpitSecurityMode('ARMED')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                       <polyline points="9 12 11 14 15 10"></polyline>
@@ -399,7 +439,8 @@
                     <span style="font-size:0.78rem; opacity:0.82;">Triggers 3s Intruder Alarm</span>
                   </button>
 
-                  <button type="button" id="ovBtnTrusted" class="vg-mode-btn trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
+                  <button type="button" id="ovBtnTrusted" class="vg-mode-btn trusted"
+                    onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                       <circle cx="12" cy="7" r="4"></circle>
@@ -408,7 +449,8 @@
                     <span style="font-size:0.78rem; opacity:0.82;">Authorized Session</span>
                   </button>
 
-                  <button type="button" id="ovBtnDisarm" class="vg-mode-btn disarm" onclick="sendCockpitSecurityMode('DISARMED')">
+                  <button type="button" id="ovBtnDisarm" class="vg-mode-btn disarm"
+                    onclick="sendCockpitSecurityMode('DISARMED')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                       <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
@@ -423,7 +465,8 @@
                 <div>
                   <div class="vg-card-header">
                     <h3 class="vg-card-title">
-                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                       </svg>
@@ -432,10 +475,12 @@
                     <span class="vg-badge live" id="ovSirenBadge">STANDBY</span>
                   </div>
                   <p style="font-size:0.88rem; color:var(--vg-text-secondary); margin:0 0 18px; line-height:1.55;">
-                    Switch modes on the left while the AI camera runs above to demonstrate Arm (3.0s intruder trigger), Trusted Driver, and Disarm behavior, or test the 110dB siren manually.
+                    Switch modes on the left while the AI camera runs above to demonstrate Arm (3.0s intruder trigger),
+                    Trusted Driver, and Disarm behavior, or test the 110dB siren manually.
                   </p>
                 </div>
-                <button type="button" id="ovSirenQuickBtn" class="btn-secondary" onclick="toggleCockpitSiren()" style="width:100%; min-height:46px; font-weight:700;">
+                <button type="button" id="ovSirenQuickBtn" class="btn-secondary" onclick="toggleCockpitSiren()"
+                  style="width:100%; min-height:46px; font-weight:700;">
                   Manual Siren Test (110dB)
                 </button>
               </div>
@@ -450,7 +495,8 @@
                   </svg>
                   Recent Security Activity
                 </h2>
-                <button type="button" class="btn-secondary" onclick="navigatePlatformView('evidence')" style="padding:7px 14px; font-size:0.8rem;">
+                <button type="button" class="btn-secondary" onclick="navigatePlatformView('evidence')"
+                  style="padding:7px 14px; font-size:0.8rem;">
                   All Records &rarr;
                 </button>
               </div>
@@ -468,7 +514,8 @@
                 <div class="vg-card-header">
                   <h2 class="vg-card-title">
                     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                      </path>
                       <circle cx="12" cy="13" r="4"></circle>
                     </svg>
                     Live Cabin Monitoring (Inside Vehicle)
@@ -481,13 +528,16 @@
                   <img id="survGatewayStreamImg" class="vg-stream-img" alt="Live Cabin Feed" style="display:none;">
                   <canvas id="survAiCanvas"></canvas>
                   <div class="vg-camera-standby" id="survCameraStandby">
-                    <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color:var(--vg-emerald-bright);">
-                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <svg width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"
+                      style="color:var(--vg-emerald-bright);">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                      </path>
                       <circle cx="12" cy="13" r="4"></circle>
                     </svg>
                     <div style="font-weight:700; color:#fff; font-size:1.05rem;">Live Cabin Monitor Standby</div>
                     <div style="font-size:0.86rem; color:var(--vg-text-secondary); max-width:420px;">
-                      Click <strong>Start Live Monitoring</strong> below to watch what is happening inside the vehicle in real time.
+                      Click <strong>Start Live Monitoring</strong> below to watch what is happening inside the vehicle
+                      in real time.
                     </div>
                   </div>
                   <div class="vg-fs-alert-banner">
@@ -496,10 +546,14 @@
                   <div class="vg-fs-controls-overlay">
                     <span class="vg-badge armed js-fs-mode-badge">PERIMETER ARMED</span>
                     <div class="vg-fs-btn-group">
-                      <button type="button" class="vg-fs-btn arm js-fs-arm active" onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
-                      <button type="button" class="vg-fs-btn trusted js-fs-trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
-                      <button type="button" class="vg-fs-btn disarm js-fs-disarm" onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
-                      <button type="button" class="vg-fs-btn siren js-fs-siren" onclick="toggleCockpitSiren()">Siren</button>
+                      <button type="button" class="vg-fs-btn arm js-fs-arm active"
+                        onclick="sendCockpitSecurityMode('ARMED')">Arm Vehicle</button>
+                      <button type="button" class="vg-fs-btn trusted js-fs-trusted"
+                        onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">Trusted Driver</button>
+                      <button type="button" class="vg-fs-btn disarm js-fs-disarm"
+                        onclick="sendCockpitSecurityMode('DISARMED')">Disarm System</button>
+                      <button type="button" class="vg-fs-btn siren js-fs-siren"
+                        onclick="toggleCockpitSiren()">Siren</button>
                       <button type="button" class="vg-fs-btn" onclick="captureWebSnapshot()">Snapshot</button>
                       <button type="button" class="vg-fs-btn" onclick="exitStageFullscreen()">Exit Fullscreen</button>
                     </div>
@@ -512,7 +566,8 @@
 
                 <div class="vg-camera-toolbar">
                   <div class="vg-camera-btn-group">
-                    <button type="button" id="survToggleBtn" class="btn-primary js-cam-toggle-btn" onclick="toggleSharedAiCamera()">
+                    <button type="button" id="survToggleBtn" class="btn-primary js-cam-toggle-btn"
+                      onclick="toggleSharedAiCamera()">
                       Start Live Monitoring
                     </button>
                     <button type="button" class="btn-secondary" onclick="captureWebSnapshot()">
@@ -522,7 +577,8 @@
                       Fullscreen
                     </button>
                   </div>
-                  <span style="font-size:0.8rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); font-weight:700;">
+                  <span
+                    style="font-size:0.8rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); font-weight:700;">
                     CABIN CCTV STREAM
                   </span>
                 </div>
@@ -554,7 +610,8 @@
                   </div>
                 </div>
 
-                <a id="survGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="btn-secondary" style="width:100%;">
+                <a id="survGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank"
+                  class="btn-secondary" style="width:100%;">
                   Open in Google Maps &rarr;
                 </a>
               </div>
@@ -586,18 +643,22 @@
 
                   <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label" for="trainVehiclePlate">Vehicle Plate</label>
-                    <input type="text" id="trainVehiclePlate" class="form-input" placeholder="e.g. KA-19-MG-2026" style="text-transform:uppercase;">
+                    <input type="text" id="trainVehiclePlate" class="form-input" placeholder="e.g. KA-19-MG-2026"
+                      style="text-transform:uppercase;">
                   </div>
 
                   <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label" for="trainPhotoFile">Upload Clear Face Photo</label>
-                    <input type="file" id="trainPhotoFile" accept="image/*" class="form-input" onchange="previewTrainingPhoto(event)">
+                    <input type="file" id="trainPhotoFile" accept="image/*" class="form-input"
+                      onchange="previewTrainingPhoto(event)">
                   </div>
                 </div>
 
-                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.07);">
+                <div
+                  style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-top:18px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.07);">
                   <div style="display:flex; align-items:center; gap:12px;">
-                    <img id="trainPhotoPreview" src="" alt="Preview" style="display:none; width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+                    <img id="trainPhotoPreview" src="" alt="Preview"
+                      style="display:none; width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
                     <div id="trainFeedbackMsg" style="font-size:0.84rem; color:var(--vg-text-secondary);">
                       Upload a photo above or activate the Live Camera in Surveillance to capture live frames.
                     </div>
@@ -646,14 +707,19 @@
                 <div class="vg-veh-hero-row">
                   <img id="ctrlVehImg" src="/car_suv.jpg" alt="Vehicle">
                   <div>
-                    <div id="ctrlVehName" style="font-size:1.05rem; font-weight:800; color:#fff;">Modern Luxury SUV</div>
-                    <div id="ctrlVehPlate" style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">KA-19-MG-2026</div>
-                    <div id="ctrlVehOwner" style="font-size:0.82rem; color:var(--vg-text-secondary);">Owner: Abhinav</div>
+                    <div id="ctrlVehName" style="font-size:1.05rem; font-weight:800; color:#fff;">Modern Luxury SUV
+                    </div>
+                    <div id="ctrlVehPlate"
+                      style="font-size:0.86rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);">
+                      KA-19-MG-2026</div>
+                    <div id="ctrlVehOwner" style="font-size:0.82rem; color:var(--vg-text-secondary);">Owner: Abhinav
+                    </div>
                   </div>
                 </div>
 
                 <div class="vg-mode-grid">
-                  <button type="button" id="ctrlBtnArm" class="vg-mode-btn active" onclick="sendCockpitSecurityMode('ARMED')">
+                  <button type="button" id="ctrlBtnArm" class="vg-mode-btn active"
+                    onclick="sendCockpitSecurityMode('ARMED')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                       <polyline points="9 12 11 14 15 10"></polyline>
@@ -662,7 +728,8 @@
                     <span style="font-size:0.78rem; opacity:0.82;">Perimeter Active</span>
                   </button>
 
-                  <button type="button" id="ctrlBtnTrusted" class="vg-mode-btn trusted" onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
+                  <button type="button" id="ctrlBtnTrusted" class="vg-mode-btn trusted"
+                    onclick="sendCockpitSecurityMode('TRUSTED_DRIVER')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                       <circle cx="12" cy="7" r="4"></circle>
@@ -671,7 +738,8 @@
                     <span style="font-size:0.78rem; opacity:0.82;">Authorized Session</span>
                   </button>
 
-                  <button type="button" id="ctrlBtnDisarm" class="vg-mode-btn disarm" onclick="sendCockpitSecurityMode('DISARMED')">
+                  <button type="button" id="ctrlBtnDisarm" class="vg-mode-btn disarm"
+                    onclick="sendCockpitSecurityMode('DISARMED')">
                     <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                       <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
@@ -687,7 +755,8 @@
                 <div>
                   <div class="vg-card-header">
                     <h2 class="vg-card-title">
-                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                        viewBox="0 0 24 24">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                       </svg>
@@ -696,11 +765,13 @@
                     <span class="vg-badge live" id="ctrlSirenBadge">STANDBY</span>
                   </div>
                   <p style="font-size:0.9rem; color:var(--vg-text-secondary); margin:0 0 20px; line-height:1.6;">
-                    Direct relay actuation controls the 110dB deterrent alarm across the ESP32 hardware buzzer, web console audio, and paired customer mobile application simultaneously.
+                    Direct relay actuation controls the 110dB deterrent alarm across the ESP32 hardware buzzer, web
+                    console audio, and paired customer mobile application simultaneously.
                   </p>
                 </div>
 
-                <button type="button" id="ctrlSirenBtn" class="btn-secondary" onclick="toggleCockpitSiren()" style="width:100%; min-height:48px; font-weight:700;">
+                <button type="button" id="ctrlSirenBtn" class="btn-secondary" onclick="toggleCockpitSiren()"
+                  style="width:100%; min-height:48px; font-weight:700;">
                   Manual Siren Test (110dB)
                 </button>
               </div>
@@ -716,14 +787,17 @@
                   </svg>
                   Live Vehicle Location Radar
                 </h2>
-                <a id="ctrlGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="btn-secondary" style="padding:7px 14px; font-size:0.82rem;">
+                <a id="ctrlGoogleMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank"
+                  class="btn-secondary" style="padding:7px 14px; font-size:0.82rem;">
                   Open Google Maps &rarr;
                 </a>
               </div>
               <div id="controlGpsMap" class="vg-map-box tall"></div>
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
                 <span id="ctrlGpsLocation" style="font-weight:700; color:#fff;">Moodabidri, Karnataka</span>
-                <span id="ctrlGpsCoords" style="font-family:var(--vg-font-mono); color:var(--vg-emerald-bright); font-size:0.86rem;">13.04427&deg; N, 74.97795&deg; E</span>
+                <span id="ctrlGpsCoords"
+                  style="font-family:var(--vg-font-mono); color:var(--vg-emerald-bright); font-size:0.86rem;">13.04427&deg;
+                  N, 74.97795&deg; E</span>
               </div>
             </div>
           </section>
@@ -760,12 +834,14 @@
               <form id="vehicleRegForm" class="vg-reg-form-grid">
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="regVehicleNumber">Vehicle Registration Number *</label>
-                  <input type="text" id="regVehicleNumber" class="form-input" placeholder="e.g. KA-19-MG-2026" required style="font-weight:700; letter-spacing:0.05em; text-transform:uppercase;">
+                  <input type="text" id="regVehicleNumber" class="form-input" placeholder="e.g. KA-19-MG-2026" required
+                    style="font-weight:700; letter-spacing:0.05em; text-transform:uppercase;">
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="regVehicleModel">Vehicle Model &amp; Make</label>
-                  <input type="text" id="regVehicleModel" class="form-input" placeholder="e.g. Modern Luxury SUV" value="Modern Luxury SUV">
+                  <input type="text" id="regVehicleModel" class="form-input" placeholder="e.g. Modern Luxury SUV"
+                    value="Modern Luxury SUV">
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
@@ -780,33 +856,44 @@
 
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="regOwnerUsername">Owner App Username / Email *</label>
-                  <input type="text" id="regOwnerUsername" class="form-input" placeholder="e.g. abhinav2026 or owner@email.com" required autocomplete="off">
+                  <input type="text" id="regOwnerUsername" class="form-input"
+                    placeholder="e.g. abhinav2026 or owner@email.com" required autocomplete="off">
                 </div>
 
                 <div class="form-group" style="margin-bottom:0;">
                   <label class="form-label" for="regOwnerPassword">Owner App Password * (min 6 chars)</label>
                   <div style="display:flex; gap:8px; align-items:center;">
-                    <input type="password" id="regOwnerPassword" class="form-input" placeholder="Create customer app login password" minlength="6" required autocomplete="new-password" style="flex:1;">
-                    <button type="button" class="btn-secondary" onclick="togglePasswordField('regOwnerPassword', this)" style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">Show</button>
+                    <input type="password" id="regOwnerPassword" class="form-input"
+                      placeholder="Create customer app login password" minlength="6" required
+                      autocomplete="new-password" style="flex:1;">
+                    <button type="button" class="btn-secondary" onclick="togglePasswordField('regOwnerPassword', this)"
+                      style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">Show</button>
                   </div>
                 </div>
 
                 <!-- Vehicle Photograph & Mobile Sync -->
-                <div style="grid-column: 1 / -1; background: rgba(4, 12, 8, 0.72); border: 1px solid var(--vg-border); border-radius: 12px; padding: 18px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div
+                  style="grid-column: 1 / -1; background: rgba(4, 12, 8, 0.72); border: 1px solid var(--vg-border); border-radius: 12px; padding: 18px;">
+                  <div
+                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
                     <div>
-                      <div style="font-size:0.94rem; font-weight:700; color:#fff;">Vehicle Photograph &amp; Mobile Identity</div>
-                      <div style="font-size:0.8rem; color:var(--vg-text-secondary);">Synced directly to the customer mobile application and dashboard.</div>
+                      <div style="font-size:0.94rem; font-weight:700; color:#fff;">Vehicle Photograph &amp; Mobile
+                        Identity</div>
+                      <div style="font-size:0.8rem; color:var(--vg-text-secondary);">Synced directly to the customer
+                        mobile application and dashboard.</div>
                     </div>
                     <span id="vehImageSourceBadge" class="vg-badge live">PRESET: MODERN SUV</span>
                   </div>
 
                   <div style="display:flex; gap:18px; align-items:center; flex-wrap:wrap;">
-                    <img id="vehiclePhotoPreview" src="/car_suv.jpg" alt="Vehicle Preview" style="width:160px; height:104px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright); flex-shrink:0;">
+                    <img id="vehiclePhotoPreview" src="/car_suv.jpg" alt="Vehicle Preview"
+                      style="width:160px; height:104px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright); flex-shrink:0;">
                     <div style="flex:1; min-width:240px; display:flex; flex-direction:column; gap:12px;">
                       <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                        <input type="file" id="regVehicleImageFile" accept="image/*" style="display:none;" onchange="handleVehicleFileSelect(event)">
-                        <button type="button" class="btn-primary" onclick="document.getElementById('regVehicleImageFile').click()">
+                        <input type="file" id="regVehicleImageFile" accept="image/*" style="display:none;"
+                          onchange="handleVehicleFileSelect(event)">
+                        <button type="button" class="btn-primary"
+                          onclick="document.getElementById('regVehicleImageFile').click()">
                           Upload Vehicle Photo
                         </button>
                         <button type="button" class="btn-secondary" onclick="resetToDefaultVehicleImage()">
@@ -814,17 +901,22 @@
                         </button>
                       </div>
                       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button type="button" class="preset-veh-btn active" onclick="selectVehiclePreset('/car_suv.jpg', 'Modern Luxury SUV', this)">Modern SUV</button>
-                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_sedan', 'Sports Sedan', this)">Sports Sedan</button>
-                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_ev', 'Cyber EV Crossover', this)">Cyber EV</button>
-                        <button type="button" class="preset-veh-btn" onclick="selectVehiclePreset('preset_bike', 'High-Performance Bike', this)">Superbike</button>
+                        <button type="button" class="preset-veh-btn active"
+                          onclick="selectVehiclePreset('/car_suv.jpg', 'Modern Luxury SUV', this)">Modern SUV</button>
+                        <button type="button" class="preset-veh-btn"
+                          onclick="selectVehiclePreset('preset_sedan', 'Sports Sedan', this)">Sports Sedan</button>
+                        <button type="button" class="preset-veh-btn"
+                          onclick="selectVehiclePreset('preset_ev', 'Cyber EV Crossover', this)">Cyber EV</button>
+                        <button type="button" class="preset-veh-btn"
+                          onclick="selectVehiclePreset('preset_bike', 'High-Performance Bike', this)">Superbike</button>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 <!-- Duplicate Warning Alert Banner -->
-                <div id="regDuplicateWarning" style="display:none; grid-column: 1 / -1; background:var(--vg-danger-soft); border:1px solid #f43f5e; color:#fda4af; padding:12px 16px; border-radius:10px; align-items:center; gap:12px;">
+                <div id="regDuplicateWarning"
+                  style="display:none; grid-column: 1 / -1; background:var(--vg-danger-soft); border:1px solid #f43f5e; color:#fda4af; padding:12px 16px; border-radius:10px; align-items:center; gap:12px;">
                   <div>
                     <div style="font-weight:800; font-size:0.9rem;">REGISTRATION ALREADY COMPLETED</div>
                     <div id="regDuplicateWarningText" style="font-size:0.84rem;"></div>
@@ -840,21 +932,27 @@
             </div>
 
             <!-- PART 2: HANDS-FREE 4-POSE BIOMETRIC SCAN STUDIO -->
-            <div class="vg-card" id="part2BiometricCard" style="display:none; border-color:var(--vg-emerald-bright); margin-bottom:24px;">
+            <div class="vg-card" id="part2BiometricCard"
+              style="display:none; border-color:var(--vg-emerald-bright); margin-bottom:24px;">
               <div class="vg-card-header">
                 <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                  <img id="summaryVehThumb" src="/car_suv.jpg" alt="Vehicle" style="width:44px; height:30px; border-radius:6px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
-                  <span style="font-weight:700; color:#fff;">Vehicle: <span id="summaryPlate" style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">KA-19-MG-2026</span></span>
-                  <span style="color:var(--vg-text-secondary);">Owner: <strong id="summaryOwner" style="color:#fff;">Abhinav</strong> (<span id="summaryPhone">+91 98765 43210</span>)</span>
+                  <img id="summaryVehThumb" src="/car_suv.jpg" alt="Vehicle"
+                    style="width:44px; height:30px; border-radius:6px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+                  <span style="font-weight:700; color:#fff;">Vehicle: <span id="summaryPlate"
+                      style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">KA-19-MG-2026</span></span>
+                  <span style="color:var(--vg-text-secondary);">Owner: <strong id="summaryOwner"
+                      style="color:#fff;">Abhinav</strong> (<span id="summaryPhone">+91 98765 43210</span>)</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
                   <span class="vg-badge live" id="activeCamBadge">CAMERA HD ACTIVE</span>
-                  <button type="button" class="btn-secondary" onclick="startOnboardCamera(true)" style="padding:7px 12px; font-size:0.8rem;">Refresh Cam</button>
+                  <button type="button" class="btn-secondary" onclick="startOnboardCamera(true)"
+                    style="padding:7px 12px; font-size:0.8rem;">Refresh Cam</button>
                 </div>
               </div>
 
               <div class="camera-viewport-wrap">
-                <video id="onboardVideo" autoplay playsinline muted disablePictureInPicture controlsList="nodownload noplaybackrate nofullscreen"></video>
+                <video id="onboardVideo" autoplay playsinline muted disablePictureInPicture
+                  controlsList="nodownload noplaybackrate nofullscreen"></video>
                 <canvas id="onboardCanvas"></canvas>
                 <div id="cameraFlashOverlay"></div>
 
@@ -867,12 +965,15 @@
                   <div class="hud-instruction-badge">
                     <span id="hudInstructionText">PLEASE LOOK STRAIGHT INTO THE CAMERA</span>
                   </div>
-                  <div style="margin-top:8px; font-size:0.82rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);" id="hudSubInstruction">
+                  <div
+                    style="margin-top:8px; font-size:0.82rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);"
+                    id="hudSubInstruction">
                     Hold steady &mdash; Automatic capture in progress...
                   </div>
                 </div>
 
-                <div id="onboardCameraPlaceholder" style="display:none; position:absolute; inset:0; z-index:4; background:#030805; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;">
+                <div id="onboardCameraPlaceholder"
+                  style="display:none; position:absolute; inset:0; z-index:4; background:#030805; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center;">
                   <h4 style="color:#fff; margin:0 0 8px;">Camera Initializing</h4>
                   <p style="color:var(--vg-text-secondary); font-size:0.86rem; max-width:340px; margin:0 0 16px;">
                     Allow HD camera access in your browser, then retry connection.
@@ -883,33 +984,58 @@
 
               <div style="margin-top:16px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                  <span style="font-size:0.8rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-text-secondary);">CAPTURED BIOMETRIC ANGLES</span>
-                  <span style="font-size:0.8rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);" id="stripProgressText">0 / 4 ANGLES CAPTURED</span>
+                  <span
+                    style="font-size:0.8rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-text-secondary);">CAPTURED
+                    BIOMETRIC ANGLES</span>
+                  <span style="font-size:0.8rem; font-family:var(--vg-font-mono); color:var(--vg-emerald-bright);"
+                    id="stripProgressText">0 / 4 ANGLES CAPTURED</span>
                 </div>
                 <div class="vg-pose-slots-grid">
-                  <div id="slotBox0" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
-                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">1. FRONT</div>
-                    <div id="slotPreview0" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText0">READY</span></div>
+                  <div id="slotBox0"
+                    style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div
+                      style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">
+                      1. FRONT</div>
+                    <div id="slotPreview0"
+                      style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                      <span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText0">READY</span></div>
                   </div>
-                  <div id="slotBox1" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
-                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">2. LEFT</div>
-                    <div id="slotPreview1" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText1">PENDING</span></div>
+                  <div id="slotBox1"
+                    style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div
+                      style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">
+                      2. LEFT</div>
+                    <div id="slotPreview1"
+                      style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                      <span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText1">PENDING</span></div>
                   </div>
-                  <div id="slotBox2" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
-                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">3. RIGHT</div>
-                    <div id="slotPreview2" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText2">PENDING</span></div>
+                  <div id="slotBox2"
+                    style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div
+                      style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">
+                      3. RIGHT</div>
+                    <div id="slotPreview2"
+                      style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                      <span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText2">PENDING</span></div>
                   </div>
-                  <div id="slotBox3" style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
-                    <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">4. TILT UP</div>
-                    <div id="slotPreview3" style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;"><span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText3">PENDING</span></div>
+                  <div id="slotBox3"
+                    style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:8px; padding:8px; text-align:center;">
+                    <div
+                      style="font-size:0.74rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-bottom:5px;">
+                      4. TILT UP</div>
+                    <div id="slotPreview3"
+                      style="height:64px; background:#030805; border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                      <span style="font-size:0.74rem; color:var(--vg-text-muted);" id="slotText3">PENDING</span></div>
                   </div>
                 </div>
               </div>
 
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px;">
                 <button type="button" class="btn-secondary" id="btnBackToPart1">&larr; Back to Details</button>
                 <div style="font-size:0.82rem; color:var(--vg-text-secondary); font-family:var(--vg-font-mono);">
-                  STATUS: <strong style="color:var(--vg-emerald-bright);" id="captureStatusText">HANDS-FREE AUTOMATIC DETECTION ACTIVE</strong>
+                  STATUS: <strong style="color:var(--vg-emerald-bright);" id="captureStatusText">HANDS-FREE AUTOMATIC
+                    DETECTION ACTIVE</strong>
                 </div>
               </div>
             </div>
@@ -962,9 +1088,12 @@
                   <span class="vg-badge gold" id="evidenceTotalBadge" style="margin-left:6px;">0 Records</span>
                 </h2>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="button" class="ev-filter-btn active" onclick="setCockpitIncidentFilter('all', this)">All</button>
-                  <button type="button" class="ev-filter-btn" onclick="setCockpitIncidentFilter('unreviewed', this)">Unreviewed</button>
-                  <button type="button" class="ev-filter-btn" onclick="setCockpitIncidentFilter('resolved', this)">Resolved</button>
+                  <button type="button" class="ev-filter-btn active"
+                    onclick="setCockpitIncidentFilter('all', this)">All</button>
+                  <button type="button" class="ev-filter-btn"
+                    onclick="setCockpitIncidentFilter('unreviewed', this)">Unreviewed</button>
+                  <button type="button" class="ev-filter-btn"
+                    onclick="setCockpitIncidentFilter('resolved', this)">Resolved</button>
                 </div>
               </div>
 
@@ -994,15 +1123,20 @@
   <!-- ===================================================================
        POST-REGISTRATION HANDOVER MODAL (MOBILE APP QR + WEBSITE OPTION)
        =================================================================== -->
-  <div id="handoverSuccessModal" style="display:none; position:fixed; inset:0; z-index:6000; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
-    <div style="width:100%; max-width:780px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:28px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:22px; flex-wrap:wrap;">
+  <div id="handoverSuccessModal"
+    style="display:none; position:fixed; inset:0; z-index:6000; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div
+      style="width:100%; max-width:780px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:28px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
+      <div
+        style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:18px; margin-bottom:22px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:14px;">
-          <img id="handoverVehImg" src="/car_suv.jpg" alt="Vehicle" style="width:74px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+          <img id="handoverVehImg" src="/car_suv.jpg" alt="Vehicle"
+            style="width:74px; height:52px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
           <div>
             <span class="vg-badge live" style="margin-bottom:6px;">VEHICLE REGISTERED &amp; BIOMETRICS STORED</span>
             <h2 style="font-size:1.25rem; font-weight:800; color:#fff; margin:0;">
-              <span id="handoverPlateText">KA-19-MG-2026</span> &bull; <span id="handoverModelText">Modern Luxury SUV</span>
+              <span id="handoverPlateText">KA-19-MG-2026</span> &bull; <span id="handoverModelText">Modern Luxury
+                SUV</span>
             </h2>
             <div style="font-size:0.86rem; color:var(--vg-text-secondary); margin-top:2px;">
               Authorized Owner: <strong id="handoverOwnerText" style="color:#fff;">Owner</strong>
@@ -1013,36 +1147,54 @@
       </div>
 
       <!-- Created Customer App Credentials Banner -->
-      <div id="handoverCredentialsBox" style="background:rgba(16,185,129,0.08); border:1px solid rgba(45,248,149,0.35); border-radius:12px; padding:14px 18px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;">
+      <div id="handoverCredentialsBox"
+        style="background:rgba(16,185,129,0.08); border:1px solid rgba(45,248,149,0.35); border-radius:12px; padding:14px 18px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;">
         <div>
-          <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.08em; margin-bottom:4px;">CUSTOMER MOBILE APP LOGIN CREDENTIALS</div>
+          <div
+            style="font-size:0.74rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.08em; margin-bottom:4px;">
+            CUSTOMER MOBILE APP LOGIN CREDENTIALS</div>
           <div style="font-size:0.86rem; color:#fff; display:flex; flex-wrap:wrap; gap:14px;">
-            <span>Username / Login: <strong id="handoverCredUser" style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">-</strong></span>
-            <span>Mobile: <strong id="handoverCredPhone" style="color:#fff; font-family:var(--vg-font-mono);">-</strong></span>
-            <span>Password: <strong id="handoverCredPass" style="color:#fbbf24; font-family:var(--vg-font-mono);">-</strong></span>
+            <span>Username / Login: <strong id="handoverCredUser"
+                style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">-</strong></span>
+            <span>Mobile: <strong id="handoverCredPhone"
+                style="color:#fff; font-family:var(--vg-font-mono);">-</strong></span>
+            <span>Password: <strong id="handoverCredPass"
+                style="color:#fbbf24; font-family:var(--vg-font-mono);">-</strong></span>
           </div>
         </div>
-        <button type="button" onclick="copyHandoverCredentials(this)" class="btn-secondary" style="padding:7px 12px; font-size:0.78rem;">Copy Credentials</button>
+        <button type="button" onclick="copyHandoverCredentials(this)" class="btn-secondary"
+          style="padding:7px 12px; font-size:0.78rem;">Copy Credentials</button>
       </div>
 
       <div style="max-width:520px; margin:0 auto;">
         <!-- Standalone APK Download Button + Chrome QR Scanner -->
-        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border-strong); border-radius:16px; padding:22px; text-align:center;">
+        <div
+          style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border-strong); border-radius:16px; padding:22px; text-align:center;">
           <span class="vg-badge gold" style="margin-bottom:10px;">ANDROID STANDALONE APP (.APK)</span>
           <h3 style="color:#fff; font-size:1.08rem; margin:0 0 8px;">Download &amp; Install VehicleGuard AI</h3>
           <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 16px;">
-            Click the button below to download directly, or scan the QR code with the customer's phone camera to open &amp; download directly in Chrome.
+            Click the button below to download directly, or scan the QR code with the customer's phone camera to open
+            &amp; download directly in Chrome.
           </p>
 
-          <a id="handoverDownloadApkBtn" href="https://expo.dev/artifacts/eas/crU6poYy7q7r8wjQmv-pvSt700MA1BzGEZ0SHUrJs28.apk" download="VehicleGuardAI.apk" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:340px; padding:12px 18px; font-size:0.92rem; font-weight:800; text-decoration:none; margin-bottom:16px;">
+          <a id="handoverDownloadApkBtn"
+            href="https://expo.dev/artifacts/eas/crU6poYy7q7r8wjQmv-pvSt700MA1BzGEZ0SHUrJs28.apk"
+            download="VehicleGuardAI.apk" target="_blank" rel="noopener noreferrer" class="btn-primary"
+            style="display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:340px; padding:12px 18px; font-size:0.92rem; font-weight:800; text-decoration:none; margin-bottom:16px;">
             ⬇ Download VehicleGuard AI (.apk)
           </a>
 
-          <div style="margin-bottom:6px; font-size:0.74rem; font-weight:800; color:var(--vg-emerald-bright); letter-spacing:0.06em;">SCAN WITH PHONE CAMERA (OPENS CHROME DOWNLOAD)</div>
-          <div id="handoverQrContainer" style="display:inline-flex; padding:10px; background:#ffffff; border-radius:12px; border:2px solid var(--vg-emerald-bright); margin-bottom:12px;"></div>
+          <div
+            style="margin-bottom:6px; font-size:0.74rem; font-weight:800; color:var(--vg-emerald-bright); letter-spacing:0.06em;">
+            SCAN WITH PHONE CAMERA (OPENS CHROME DOWNLOAD)</div>
+          <div id="handoverQrContainer"
+            style="display:inline-flex; padding:10px; background:#ffffff; border-radius:12px; border:2px solid var(--vg-emerald-bright); margin-bottom:12px;">
+          </div>
           <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
-            <code id="handoverApkUrl" style="font-size:0.72rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px; word-break:break-all; max-width:340px;">https://expo.dev/artifacts/eas/crU6poYy7q7r8wjQmv-pvSt700MA1BzGEZ0SHUrJs28.apk</code>
-            <button type="button" onclick="copyHandoverUrl('handoverApkUrl', this)" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;">Copy Link</button>
+            <code id="handoverApkUrl"
+              style="font-size:0.72rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px; word-break:break-all; max-width:340px;">https://expo.dev/artifacts/eas/crU6poYy7q7r8wjQmv-pvSt700MA1BzGEZ0SHUrJs28.apk</code>
+            <button type="button" onclick="copyHandoverUrl('handoverApkUrl', this)" class="btn-secondary"
+              style="padding:6px 10px; font-size:0.78rem;">Copy Link</button>
           </div>
         </div>
       </div>
@@ -1052,56 +1204,72 @@
   <!-- ===================================================================
        REGISTERED OWNER & VEHICLE DETAILS MODAL (CLICK ROW TO INSPECT)
        =================================================================== -->
-  <div id="ownerDetailsModal" style="display:none; position:fixed; inset:0; z-index:6100; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
-    <div style="width:100%; max-width:680px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:26px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:16px; margin-bottom:18px;">
+  <div id="ownerDetailsModal"
+    style="display:none; position:fixed; inset:0; z-index:6100; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div
+      style="width:100%; max-width:680px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:26px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
+      <div
+        style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:16px; margin-bottom:18px;">
         <div style="display:flex; align-items:center; gap:14px;">
-          <img id="detailVehImg" src="/car_suv.jpg" alt="Vehicle" style="width:76px; height:54px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
+          <img id="detailVehImg" src="/car_suv.jpg" alt="Vehicle"
+            style="width:76px; height:54px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
           <div>
             <span class="vg-badge live" id="detailStatusBadge">ARMED</span>
             <h2 style="font-size:1.2rem; font-weight:800; color:#fff; margin:6px 0 2px;">
               <span id="detailPlate">-</span> &bull; <span id="detailModel">-</span>
             </h2>
-            <div style="font-size:0.8rem; color:var(--vg-text-muted); font-family:var(--vg-font-mono);" id="detailVehId">ID: -</div>
+            <div style="font-size:0.8rem; color:var(--vg-text-muted); font-family:var(--vg-font-mono);"
+              id="detailVehId">ID: -</div>
           </div>
         </div>
         <button type="button" onclick="closeOwnerDetailsModal()" class="btn-secondary">Close</button>
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px;">
+      <div
+        style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px;">
         <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px;">
           <div style="font-size:0.7rem; color:var(--vg-text-muted);">REGISTERED OWNER</div>
           <div style="font-size:0.95rem; font-weight:700; color:#fff; margin-top:4px;" id="detailOwnerName">-</div>
-          <div style="font-size:0.82rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-top:2px;" id="detailOwnerPhone">-</div>
+          <div
+            style="font-size:0.82rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-top:2px;"
+            id="detailOwnerPhone">-</div>
         </div>
         <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px;">
           <div style="font-size:0.7rem; color:var(--vg-text-muted);">LOCATION &amp; BIOMETRICS</div>
           <div style="font-size:0.84rem; font-weight:600; color:#fff; margin-top:4px;" id="detailLocation">-</div>
           <div style="font-size:0.78rem; color:var(--vg-text-secondary); margin-top:2px;" id="detailBioStatus">-</div>
         </div>
-        <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px; grid-column: 1 / -1;">
+        <div
+          style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px; grid-column: 1 / -1;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <div style="font-size:0.7rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.06em;">MOBILE APP SIGN-IN CREDENTIALS</div>
+            <div style="font-size:0.7rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.06em;">
+              MOBILE APP SIGN-IN CREDENTIALS</div>
             <span id="detailAppAccountBadge" class="vg-badge gold">NOT SET</span>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:8px; font-size:0.86rem;">
-            <div>Username / Login: <strong id="detailUsername" style="color:#fff; font-family:var(--vg-font-mono);">Not set</strong></div>
-            <div>Password: <strong id="detailPassword" style="color:#fbbf24; font-family:var(--vg-font-mono);">Not set</strong></div>
+            <div>Username / Login: <strong id="detailUsername" style="color:#fff; font-family:var(--vg-font-mono);">Not
+                set</strong></div>
+            <div>Password: <strong id="detailPassword" style="color:#fbbf24; font-family:var(--vg-font-mono);">Not
+                set</strong></div>
             <div>Registered: <strong id="detailRegAt" style="color:var(--vg-text-secondary);">-</strong></div>
           </div>
         </div>
       </div>
 
       <!-- Set or Update Owner App Credentials -->
-      <div style="background:rgba(16,185,129,0.06); border:1px solid var(--vg-border); border-radius:14px; padding:16px;">
-        <div style="font-size:0.82rem; font-weight:800; color:#fff; margin-bottom:10px;">Set or Update Owner Mobile App Credentials</div>
+      <div
+        style="background:rgba(16,185,129,0.06); border:1px solid var(--vg-border); border-radius:14px; padding:16px;">
+        <div style="font-size:0.82rem; font-weight:800; color:#fff; margin-bottom:10px;">Set or Update Owner Mobile App
+          Credentials</div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
           <input type="text" id="detailEditUsername" class="form-input" placeholder="App Username / Email">
           <input type="text" id="detailEditPassword" class="form-input" placeholder="New App Password (min 6 chars)">
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+        <div
+          style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
           <span id="detailCredSaveStatus" style="font-size:0.8rem; color:var(--vg-emerald-bright);"></span>
-          <button type="button" onclick="saveOwnerAppCredentials()" class="btn-primary" style="padding:9px 16px; font-size:0.84rem;">
+          <button type="button" onclick="saveOwnerAppCredentials()" class="btn-primary"
+            style="padding:9px 16px; font-size:0.84rem;">
             Save App Login Credentials
           </button>
         </div>
@@ -1112,11 +1280,15 @@
   <!-- ===================================================================
        REAL-TIME INTRUDER WARNING ALERT MODAL (MESSAGE + SNAPSHOT + LOCATION)
        =================================================================== -->
-  <div id="webIntruderAlertModal" style="display:none; position:fixed; inset:0; z-index:7000; background:rgba(3,8,5,0.92); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
-    <div style="width:100%; max-width:560px; background:#09120d; border:2px solid #f43f5e; border-radius:20px; overflow:hidden; box-shadow:0 28px 70px rgba(244,63,94,0.35);">
-      <div style="background:linear-gradient(135deg, #be123c, #e11d48); padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+  <div id="webIntruderAlertModal"
+    style="display:none; position:fixed; inset:0; z-index:7000; background:rgba(3,8,5,0.92); backdrop-filter:blur(14px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div
+      style="width:100%; max-width:560px; background:#09120d; border:2px solid #f43f5e; border-radius:20px; overflow:hidden; box-shadow:0 28px 70px rgba(244,63,94,0.35);">
+      <div
+        style="background:linear-gradient(135deg, #be123c, #e11d48); padding:18px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
         <div style="display:flex; align-items:center; gap:12px;">
-          <div style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;">
+          <div
+            style="width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.16); display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;">
             <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
               <line x1="12" y1="9" x2="12" y2="13"></line>
@@ -1124,30 +1296,41 @@
             </svg>
           </div>
           <div>
-            <div style="font-size:1.05rem; font-weight:800; color:#ffffff; letter-spacing:0.02em;">WARNING: SECURITY BREACH DETECTED</div>
-            <div style="font-size:0.82rem; color:#ffe4e6;" id="webAlertSubtitle">Unauthorized person detected in vehicle cabin</div>
+            <div style="font-size:1.05rem; font-weight:800; color:#ffffff; letter-spacing:0.02em;">WARNING: SECURITY
+              BREACH DETECTED</div>
+            <div style="font-size:0.82rem; color:#ffe4e6;" id="webAlertSubtitle">Unauthorized person detected in vehicle
+              cabin</div>
           </div>
         </div>
-        <button type="button" onclick="closeWebAlertModal()" style="background:rgba(255,255,255,0.18); border:none; color:#fff; border-radius:8px; padding:6px 10px; font-weight:700; cursor:pointer;">Close</button>
+        <button type="button" onclick="closeWebAlertModal()"
+          style="background:rgba(255,255,255,0.18); border:none; color:#fff; border-radius:8px; padding:6px 10px; font-weight:700; cursor:pointer;">Close</button>
       </div>
 
       <div style="padding:20px 22px;">
         <!-- Snapshot Preview -->
-        <div id="webAlertSnapWrap" style="width:100%; height:220px; border-radius:12px; overflow:hidden; border:1px solid rgba(244,63,94,0.4); background:#020503; margin-bottom:14px; position:relative;">
-          <img id="webAlertImg" src="" alt="Intruder Evidence" style="width:100%; height:100%; object-fit:cover; display:none;">
-          <div id="webAlertNoImg" style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--vg-text-secondary); font-size:0.88rem;">
+        <div id="webAlertSnapWrap"
+          style="width:100%; height:220px; border-radius:12px; overflow:hidden; border:1px solid rgba(244,63,94,0.4); background:#020503; margin-bottom:14px; position:relative;">
+          <img id="webAlertImg" src="" alt="Intruder Evidence"
+            style="width:100%; height:100%; object-fit:cover; display:none;">
+          <div id="webAlertNoImg"
+            style="height:100%; display:flex; align-items:center; justify-content:center; color:var(--vg-text-secondary); font-size:0.88rem;">
             Alert triggered &mdash; telemetry warning active
           </div>
-          <span id="webAlertConfBadge" style="position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.82); color:#fda4af; border:1px solid rgba(244,63,94,0.5); padding:4px 10px; border-radius:8px; font-size:0.75rem; font-family:var(--vg-font-mono); font-weight:700;">
+          <span id="webAlertConfBadge"
+            style="position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.82); color:#fda4af; border:1px solid rgba(244,63,94,0.5); padding:4px 10px; border-radius:8px; font-size:0.75rem; font-family:var(--vg-font-mono); font-weight:700;">
             INTRUDER CONFIRMED
           </span>
         </div>
 
         <!-- Detailed Warning Message Box -->
-        <div style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
-          <div style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:#fda4af; margin-bottom:4px;">WARNING MESSAGE</div>
+        <div
+          style="background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.35); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <div
+            style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:#fda4af; margin-bottom:4px;">
+            WARNING MESSAGE</div>
           <div id="webAlertWarningMessage" style="font-size:0.9rem; color:#ffffff; font-weight:600; line-height:1.45;">
-            Unauthorized occupant detected inside vehicle while Armed! 110dB anti-theft siren engaged and evidence recorded.
+            Unauthorized occupant detected inside vehicle while Armed! 110dB anti-theft siren engaged and evidence
+            recorded.
           </div>
         </div>
 
@@ -1163,19 +1346,27 @@
           </div>
         </div>
 
-        <div style="background:rgba(16,185,129,0.09); border:1px solid rgba(45,248,149,0.3); border-radius:12px; padding:12px 14px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div
+          style="background:rgba(16,185,129,0.09); border:1px solid rgba(45,248,149,0.3); border-radius:12px; padding:12px 14px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-emerald-bright);">VEHICLE LOCATION</div>
-            <div id="webAlertLocationName" style="font-size:0.9rem; font-weight:700; color:#fff; margin-top:2px;">Solapur-Mangalore Highway Corridor, Moodabidri</div>
-            <div id="webAlertCoords" style="font-size:0.78rem; font-family:var(--vg-font-mono); color:var(--vg-text-secondary); margin-top:2px;">13.04427&deg; N, 74.97795&deg; E</div>
+            <div
+              style="font-size:0.74rem; font-family:var(--vg-font-mono); font-weight:700; color:var(--vg-emerald-bright);">
+              VEHICLE LOCATION</div>
+            <div id="webAlertLocationName" style="font-size:0.9rem; font-weight:700; color:#fff; margin-top:2px;">
+              Solapur-Mangalore Highway Corridor, Moodabidri</div>
+            <div id="webAlertCoords"
+              style="font-size:0.78rem; font-family:var(--vg-font-mono); color:var(--vg-text-secondary); margin-top:2px;">
+              13.04427&deg; N, 74.97795&deg; E</div>
           </div>
-          <a id="webAlertMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank" class="vg-btn-gold" style="padding:8px 14px; font-size:0.8rem;">
+          <a id="webAlertMapsLink" href="https://www.google.com/maps?q=13.044266,74.97795" target="_blank"
+            class="vg-btn-gold" style="padding:8px 14px; font-size:0.8rem;">
             Open Maps &rarr;
           </a>
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button type="button" onclick="silenceFromAlertModal()" class="vg-btn-danger" style="flex:1; min-height:44px; border-radius:12px; border:none; font-weight:800; cursor:pointer;">
+          <button type="button" onclick="silenceFromAlertModal()" class="vg-btn-danger"
+            style="flex:1; min-height:44px; border-radius:12px; border:none; font-weight:800; cursor:pointer;">
             Silence 110dB Siren
           </button>
           <button type="button" onclick="closeWebAlertModal()" class="btn-secondary" style="min-height:44px;">
@@ -1252,7 +1443,7 @@
           dealerAudioCtx.resume();
         }
         getDealerSirenAudio().load();
-      } catch (e) {}
+      } catch (e) { }
     }
 
     ['click', 'touchstart', 'keydown'].forEach(evt => {
@@ -1275,7 +1466,7 @@
       unlockAudioEngine();
       const audio = getDealerSirenAudio();
       audio.volume = 1.0;
-      audio.play().catch(() => {});
+      audio.play().catch(() => { });
 
       try {
         if (!dealerAudioCtx) {
@@ -1300,10 +1491,10 @@
               gain.connect(dealerAudioCtx.destination);
               osc.start();
               osc.stop(dealerAudioCtx.currentTime + 0.3);
-            } catch (e) {}
+            } catch (e) { }
           }, 320);
         }
-      } catch (e) {}
+      } catch (e) { }
       showEmergencySirenBanner();
     }
 
@@ -1461,7 +1652,7 @@
     async function handleAdminLogout() {
       try {
         await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
-      } catch (e) {}
+      } catch (e) { }
       lockDealerUI();
     }
 
@@ -1509,7 +1700,7 @@
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + 0.15);
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function triggerCameraFlash() {
@@ -1665,7 +1856,7 @@
               return;
             }
           }
-        } catch (err) {}
+        } catch (err) { }
 
         unlockAudioEngine();
         if ('speechSynthesis' in window) {
@@ -1783,7 +1974,7 @@
         video.srcObject = onboardStream;
         video.style.display = 'block';
         if (placeholder) placeholder.style.display = 'none';
-        await video.play().catch(() => {});
+        await video.play().catch(() => { });
 
         renderLiveCanvasStream();
         setTimeout(() => startPacedAutoCapture(), 800);
@@ -2019,7 +2210,7 @@
           return;
         }
         let data = null;
-        try { data = await res.json(); } catch (e) {}
+        try { data = await res.json(); } catch (e) { }
 
         if (res.ok && data && data.success) {
           speakPrompt('Vehicle successfully registered. Biometric model trained and perimeter armed.');
@@ -2076,7 +2267,7 @@
         if (res.ok) {
           renderFleetTable(await res.json());
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     let currentFleetList = [];
@@ -2250,9 +2441,10 @@
         if (data && data.alarmActive) startDealerSiren();
         else if (data && !data.alarmActive) stopDealerSiren();
       });
-    } catch (e) {}
+    } catch (e) { }
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="/web-cockpit.js?v=12"></script>
 </body>
+
 </html>
