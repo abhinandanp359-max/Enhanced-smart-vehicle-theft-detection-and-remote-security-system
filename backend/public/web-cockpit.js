@@ -401,16 +401,33 @@
     });
 
     const ovBar = document.getElementById('ovAuthStatusBar');
-    if (ovBar) {
-      if (mode === 'TRUSTED_DRIVER') {
+    const survBar = document.getElementById('survAuthStatusBar');
+    if (mode === 'TRUSTED_DRIVER') {
+      if (ovBar) {
         ovBar.textContent = 'TRUSTED DRIVER ACTIVE — Authorized mobile handover mode';
         ovBar.className = 'vg-auth-status-bar authorized';
-      } else if (mode === 'DISARMED') {
-        ovBar.textContent = 'SYSTEM DISARMED — Intrusion monitoring paused';
+      }
+      if (survBar) {
+        survBar.textContent = 'TRUSTED DRIVER ACTIVE — Authorized driver access enabled';
+        survBar.className = 'vg-auth-status-bar authorized';
+      }
+    } else if (mode === 'DISARMED') {
+      if (ovBar) {
+        ovBar.textContent = 'SYSTEM DISARMED — Intrusion monitoring & alarms paused';
         ovBar.className = 'vg-auth-status-bar';
-      } else if (alarm) {
+      }
+      if (survBar) {
+        survBar.textContent = 'SYSTEM DISARMED — Surveillance paused by owner/app';
+        survBar.className = 'vg-auth-status-bar';
+      }
+    } else if (alarm) {
+      if (ovBar) {
         ovBar.textContent = 'SIREN & ALARM ACTIVE — Emergency deterrent engaged!';
         ovBar.className = 'vg-auth-status-bar unauthorized';
+      }
+      if (survBar) {
+        survBar.textContent = 'SIREN & ALARM ACTIVE — Deterrent sounding!';
+        survBar.className = 'vg-auth-status-bar unauthorized';
       }
     }
 
@@ -1423,8 +1440,9 @@
       }
       if (state.alarmActive && !prevAlarm && typeof window.startDealerSiren === 'function') {
         window.startDealerSiren();
-      } else if (!state.alarmActive && typeof window.stopDealerSiren === 'function') {
-        window.stopDealerSiren();
+      } else if (!state.alarmActive) {
+        if (typeof window.stopDealerSiren === 'function') window.stopDealerSiren();
+        if (typeof window.closeWebAlertModal === 'function') window.closeWebAlertModal();
       }
       renderSecurityAndVehicleUI();
       syncMapsForActiveView();
