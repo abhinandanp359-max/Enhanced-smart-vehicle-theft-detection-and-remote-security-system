@@ -511,8 +511,10 @@ app.get('/api/camera/stream', async (req, res) => {
   if (!ctx) return;
   res.setHeader('Content-Type', 'multipart/x-mixed-replace; boundary=--frame');
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.setHeader('Connection', 'close');
   res.setHeader('Pragma', 'no-cache');
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
 
   cameraStreamClients.add(res);
 

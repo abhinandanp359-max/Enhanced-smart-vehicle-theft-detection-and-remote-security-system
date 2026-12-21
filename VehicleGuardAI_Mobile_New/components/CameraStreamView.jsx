@@ -4,12 +4,48 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, Ale
 import { useIsFocused } from 'expo-router';
 import { colors, shadows } from '../utils/theme';
 import VectorIcon from './VectorIcon';
-import { captureEvidenceSnapshot, getCameraStatus, getLatestCameraUrl, getStreamUrl } from '../utils/api';
+import { captureEvidenceSnapshot, getBackendUrl, getCameraStatus, getLatestCameraUrl, getStreamUrl } from '../utils/api';
 import { useSocketClient } from '../hooks/useSocketClient';
 import { EVENTS } from '../utils/socketEvents';
 
-// Direct single-Image renderer with onLoadEnd backpressure callback (always visible, zero blanking)
-const LiveFrameView = React.memo(function LiveFrameView({ frameUri, style, resizeMode, onFramePainted }) {
+let NativeWebView = null;
+try {
+  NativeWebView = require('react-native-webview').WebView;
+} catch (e) {
+  NativeWebView = null;
+}
+
+// Native hardware-accelerated MJPEG renderer (WebView) with direct-Image fallback — zero blinking
+const LiveFrameView = React.memo(function LiveFrameView({
+  streamUrl,
+  baseUrl,
+  frameUri,
+  style,
+  resizeMode,
+  onFramePainted,
+}) {
+  if (Platform.OS !== 'web' && NativeWebView && streamUrl) {
+    const objectFit = resizeMode === 'cover' ? 'cover' : 'contain';
+    const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/><style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;background:#040B07;overflow:hidden;display:flex;align-items:center;justify-content:center}img{width:100%;height:100%;object-fit:${objectFit};display:block;background:#040B07}</style></head><body><img src="${streamUrl}"/></body></html>`;
+    return (
+      <View style={[style, { overflow: 'hidden', backgroundColor: '#040B07' }]} pointerEvents="none">
+        <NativeWebView
+          originWhitelist={['*']}
+          source={{ html, baseUrl: baseUrl || undefined }}
+          style={{ flex: 1, backgroundColor: '#040B07' }}
+          scrollEnabled={false}
+          bounces={false}
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
+          javaScriptEnabled={true}
+          mixedContentMode="always"
+          cacheEnabled={false}
+          androidLayerType="hardware"
+        />
+      </View>
+    );
+  }
+
   if (!frameUri) return null;
   return (
     <Image
@@ -57,16 +93,26 @@ export default function CameraStreamView({
   const latestPendingUriRef = useRef(null);
   const paintTimeoutRef = useRef(null);
 
+  const [streamSeed, setStreamSeed] = useState(0);
+  const streamStatusRef = useRef('standby');
+  streamStatusRef.current = streamStatus;
+  const usingNativeMjpeg = Platform.OS !== 'web' && Boolean(NativeWebView);
+  const activeStreamUrl = React.useMemo(() => {
+    const base = getStreamUrl();
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}v=${streamSeed}`;
+  }, [streamSeed, socketConnected, streamStatus]);
+
   const showFrameNow = React.useCallback((uri) => {
     if (!uri) return;
-    if (Platform.OS === 'web') {
-      setLiveFrameBase64(uri);
-      setStreamStatus('live');
+    if (Platform.OS === 'web' || usingNativeMjpeg) {
+      if (streamStatusRef.current !== 'live') {
+        setStreamStatus('live');
+      }
       return;
     }
 
     if (isPaintingRef.current) {
-      // Drop intermediate frame while Android finishes decoding current frame -> zero backlog lag
       latestPendingUriRef.current = uri;
       return;
     }
@@ -84,7 +130,7 @@ export default function CameraStreamView({
 
     setLiveFrameBase64(uri);
     setStreamStatus('live');
-  }, []);
+  }, [usingNativeMjpeg]);
 
   const handleFramePainted = React.useCallback(() => {
     if (paintTimeoutRef.current) clearTimeout(paintTimeoutRef.current);
@@ -105,7 +151,7 @@ export default function CameraStreamView({
     const onFrame = (data) => {
       if (data?.image_base64) {
         const now = Date.now();
-        if (now - lastFrameTimeRef.current < 40) {
+        if (!usingNativeMjpeg && now - lastFrameTimeRef.current < 40) {
           return;
         }
         lastFrameTimeRef.current = now;
@@ -174,16 +220,17 @@ export default function CameraStreamView({
 
   const handleReconnect = () => {
     setStreamStatus('reconnecting');
+    setStreamSeed((s) => s + 1);
     isPaintingRef.current = false;
     latestPendingUriRef.current = null;
     if (socket) {
       socket.emit('request_camera_frame');
     }
     setTimeout(() => {
-      if (!liveFrameBase64) {
+      if (streamStatusRef.current === 'reconnecting') {
         setStreamStatus('standby');
       }
-    }, 2000);
+    }, 2500);
   };
 
   const handleCapture = async () => {
@@ -199,7 +246,7 @@ export default function CameraStreamView({
     }
   };
 
-  const isLive = Boolean(liveFrameBase64) && streamStatus === 'live';
+  const isLive = streamStatus === 'live' && (usingNativeMjpeg || Platform.OS === 'web' || Boolean(liveFrameBase64));
 
   // 1. Dashboard Mini Preview Mode
   if (isPreview) {
@@ -218,6 +265,8 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
+              streamUrl={activeStreamUrl}
+              baseUrl={getBackendUrl()}
               frameUri={liveFrameBase64}
               style={styles.previewImage}
               resizeMode="cover"
@@ -267,6 +316,8 @@ export default function CameraStreamView({
               />
             ) : (
               <LiveFrameView
+                streamUrl={activeStreamUrl}
+                baseUrl={getBackendUrl()}
                 frameUri={liveFrameBase64}
                 style={styles.fullScreenImage}
                 resizeMode={fitMode}
@@ -369,6 +420,8 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
+              streamUrl={activeStreamUrl}
+              baseUrl={getBackendUrl()}
               frameUri={liveFrameBase64}
               style={styles.fullImage}
               resizeMode="contain"
