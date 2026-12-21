@@ -1,159 +1,176 @@
-# 🛡️ VehicleGuard AI — Smart Vehicle Theft Detection & Enhanced Remote Control
+# 🛡️ VehicleGuard AI — Smart Vehicle Theft Detection, Biometric Security & Remote Fleet Platform
 
-**VehicleGuard AI** is a full-stack automotive security, biometric authentication, and remote telemetry ecosystem. It combines an **AI Computer Vision & Facial Biometrics Engine (Python)**, a **Real-Time Node.js + Socket.IO Gateway**, an **Authenticated Dealer Onboarding & Web Vehicle Control Center**, a **Cross-Platform Mobile App (React Native / Expo Go)**, and optional **ESP32 Hardware Deterrence** (110dB siren + status LEDs).
+**VehicleGuard AI** is a cloud-connected, full-stack smart vehicle security and remote management platform. It combines an **AI Computer Vision & Facial Biometric Engine (Python + OpenCV + YOLOv8)**, a **Real-Time Cloud Gateway (Node.js + Express + Socket.IO + MongoDB Atlas)**, a **Responsive Dealer Fleet & Security Web Platform**, an **Independent Production Android APK (React Native + Expo)** with **Owner & Family Access Management**, and **Rich Instant Mobile Alerts (Telegram Bot & Meta WhatsApp Cloud API + Expo Push Notifications)**.
 
 ---
 
 ## 📋 Table of Contents
 
-1. [Project Overview & What Was Built](#-project-overview--what-was-built)
-2. [System Architecture & How Everything Works](#-system-architecture--how-everything-works)
+1. [Project Overview & Start-to-End Evolution](#-project-overview--start-to-end-evolution)
+2. [System Architecture & End-to-End Workflow](#-system-architecture--end-to-end-workflow)
 3. [Complete Technology Stack](#-complete-technology-stack)
-4. [Data Storage & Persistence Design](#-data-storage--persistence-design)
+4. [Database Schema & Storage Architecture](#-database-schema--storage-architecture)
 5. [Core Features Implemented](#-core-features-implemented)
 6. [Backend REST API & WebSocket Reference](#-backend-rest-api--websocket-reference)
 7. [Project Directory Structure](#-project-directory-structure)
-8. [Configuration (.env)](#-configuration-env)
-9. [How to Run the Project Manually](#-how-to-run-the-project-manually)
+8. [Environment Configuration (.env)](#-environment-configuration-env)
+9. [Running Locally & Cloud Deployment](#-running-locally--cloud-deployment)
 
 ---
 
-## 🚀 Project Overview & What Was Built
+## 🚀 Project Overview & Start-to-End Evolution
 
-VehicleGuard AI solves both **showroom/dealer vehicle handover** and **real-time owner theft defense**:
+VehicleGuard AI was designed and built incrementally across five major engineering stages to turn a local AI webcam security prototype into an independently deployable commercial web platform and installable Android application:
 
-1. **Dealer Vehicle Onboarding & Biometric Registration (`backend/public/dealer-dashboard.html`)**:
-   - Protected by **Administrator Authentication** (`HttpOnly` HMAC-SHA256 signed session cookie + brute-force lockout).
-   - Step 1 collects Vehicle Registration Number, Model/Make, Owner Name, Mobile Number, and Vehicle Photo (JPEG/PNG upload with client-side image compression/resize or preset selection) with uniqueness checks on license plate and owner phone.
-   - Step 2 launches a hands-free **4-Pose On-Camera Biometric Scan** (`Front View`, `Turn Left`, `Turn Right`, `Tilt Up`) using the browser webcam and voice synthesis prompts (`Web Speech API`), storing face photos and 128-D **OpenCV SFace** embeddings via the backend Python worker (`ai_engine/web_biometric_service.py`).
-   - Immediately upon registration, a **Customer Handover Modal** displays:
-     - **Option 1 — Mobile App QR Scanner**: Dynamically generated QR code (`GET /api/mobile/qr`) pointing to the live Expo Go bundle URL (`exp://<LAN_IP>:8081`) so the customer scans and pairs their phone instantly.
-     - **Option 2 — Open in Website**: Direct launch into the browser **Vehicle Control Center** (`?tab=control`).
+### Stage 1: AI Vision, Facial Biometrics & Evidence Capture (`ai_engine/`)
+- Built an intelligent cabin monitoring pipeline using **YOLOv8 (`yolov8n.pt`)** to detect occupants inside a calibrated driver-seat Region of Interest (`DEFAULT_ROI_POLYGON`).
+- Integrated **OpenCV YuNet** face detection + **SFace 128-D deep facial embeddings** with temporal hysteresis (`ai_engine/biometric_authenticator.py`) and optional ocular verification (`ai_engine/eye_authenticator.py`).
+- Implemented an **Anti-False-Alarm State Machine** (`ai_engine/state_machine.py`) supporting `ARMED`, `DISARMED`, `TRUSTED_DRIVER`, and `ALARM` modes—ensuring alarms fire only when an unrecognized person continuously occupies the seat for `SUSTAINED_SECONDS`.
+- Added automatic **JPG evidence snapshot capture**, **rolling 5-second MP4 pre/post-event video recording** (`ai_engine/video_recorder.py`), and acoustic deterrent audio playback (`ai_engine/sound_alarm.py`).
 
-2. **Web Vehicle Control Center (`backend/public/dealer-dashboard.html` & `web-cockpit.js`)**:
-   - Mirrors the mobile app controls inside the web portal:
-     - **Vehicle Defense Modes**: `Arm Vehicle`, `Trusted Driver`, and `Disarm System` synced in real time via Socket.IO.
-     - **110dB Acoustic Siren Relay**: `Manual Siren Test` and `Silence Siren` synced across website, mobile app, and AI engine.
-     - **Live GPS Radar Map**: Interactive Leaflet map powered by free OpenStreetMap tiles (no API key required) with live coordinates and Google Maps link.
-     - **Theft Evidence Vault**: Filterable history (`All`, `Unreviewed`, `Resolved`) of captured intruder snapshots, timestamps, confidence scores, and acknowledgment controls.
+### Stage 2: Authenticated Dealer Web Platform & Control Center (`backend/public/`)
+- Built a luxury dark **Obsidian & Emerald** web application with responsive layouts across desktop, tablet, and mobile viewports (`index.html`, `dealer-dashboard.html`, `home-emerald.css`, `platform-dashboard.css`).
+- Secured administrative operations behind **HMAC-SHA256 cookie authentication** (`vg_admin_token`, `crypto.timingSafeEqual`, brute-force lockout).
+- Added a **4-Pose Hands-Free Browser Biometric Studio** (`Front View`, `Turn Left`, `Turn Right`, `Tilt Up`) with speech guidance and real-time SFace vector training managed by `ai_engine/web_biometric_service.py`.
+- Added **Customer Onboarding & Handover** creating owner login credentials, vehicle images, and a handover modal offering **Direct APK Download + Scannable APK QR Code** and a direct link to the web **Vehicle Control Center**.
+- Embedded the **Web Security Cockpit** (`web-cockpit.js`) with live low-lag camera streaming, fullscreen vehicle control overlay (`Arm`, `Trusted Driver`, `Disarm`, `Siren`), global intrusion alert banner with location links, Leaflet GPS map, and Theft Evidence Vault.
 
-3. **Mobile Security Application (`VehicleGuardAI_Mobile_New/`)**:
-   - Built with **React Native + Expo Router** for Android/iOS via **Expo Go** (and Web).
-   - Features live gateway connectivity badge, vehicle photo/plate banner, defense mode switcher, **Vehicle Location Radar**, **Cabin CCTV Monitoring** (with fullscreen landscape/portrait camera screen), **110dB Siren Relay**, **Evidence Vault**, and **Settings** (custom gateway IP / LAN auto-discovery via `expo-constants`).
+### Stage 3: Independent Mobile Application (`VehicleGuardAI_Mobile_New/`)
+- Upgraded from local Expo Go development into a standalone installable **Android APK** (`com.vehicleguard.ai`) built via **Expo Application Services (EAS Build)** with custom app branding, icon, splash screen, and dark automotive UI.
+- Implemented a smooth hardware-rendered **Live Camera Monitoring** view using `react-native-webview` MJPEG streaming (`components/CameraStreamView.jsx`) paired with lightweight `480×270` frame streaming (`~22 FPS`).
+- Added remote defense controls, live interactive map view (`components/LiveMapEmbed.jsx`), 110dB siren controller, incident evidence gallery with snapshot viewing, and multi-vehicle selection.
 
-4. **AI Vision, Biometrics & IoT Hardware (`ai_engine/` & `hardware/`)**:
-   - Detects cabin occupants inside the configurable Driver Seat Region of Interest (`DEFAULT_ROI_POLYGON`) using **YOLOv8 (`yolov8n.pt`)**.
-   - Authenticates faces with **OpenCV YuNet** facial landmarks + **SFace 128-D cosine/L2 embeddings** (`ai_engine/biometric_authenticator.py`) plus optional ocular check (`ai_engine/eye_authenticator.py`) and anti-flicker temporal hysteresis.
-   - Prevents false alarms via a **Theft State Machine** (`ai_engine/state_machine.py`) requiring sustained unauthorized presence (`SUSTAINED_SECONDS`, default `3.0s` in `.env` / `1.0s` fallback) before triggering alerts, local acoustic siren (`ai_engine/sound_alarm.py`), ESP32 GPIO hardware (`hardware/esp32_firmware/esp32_firmware.ino`), snapshot + rolling pre-event MP4 video evidence capture (`ai_engine/video_recorder.py`), and Telegram/WhatsApp notifications.
+### Stage 4: Family Access Management, Permissions & Push Notifications
+- Extended single-owner vehicle access into a multi-user **Family Access Management** system (`backend/routes/authAndFamily.js`).
+- **Owner workflow**: Register/sign in → manage vehicle → invite family members with name, email/phone, relationship (Wife, Husband, Son, Daughter, etc.), and granular per-member permissions (`arm`, `disarm`, `liveCamera`, `liveLocation`, `siren`, `securityAlerts`).
+- **Family workflow**: Receive an invite link (`/join/<codeOrId>`) and 6-digit invite code → verify invitation → set personal password → sign in directly using their own email/phone credentials.
+- Enforced server-side permission checks on every vehicle action and recorded every security event into a real-time **Family Activity Audit Trail** alongside **Expo Push Notifications** (`backend/services/pushNotifications.js`).
+
+### Stage 5: Cloud Deployment & Rich Multi-Channel Instant Alerts
+- Deployed the Node.js/Express gateway and web frontend cleanly to **Render Cloud** (`https://vehicleguard-ai-backend.onrender.com`) using `render.yaml` and `backend/Dockerfile`, backed by **MongoDB Atlas** (`mongoose` schemas with persistent cloud incident snapshots).
+- Engineered **Cloud-to-Local Real-Time Sync** so owner/family remote commands (`ARM`, `TRUSTED_DRIVER`, `DISARM`, `SIREN`) and evidence/video telemetry stay synchronized whether connected via LAN or over 4G/5G anywhere while the AI camera engine is active.
+- Upgraded instant breach notifications to support **both Telegram Bot API** (`sendPhoto`, `sendLocation`, `sendVideo`) and **Meta WhatsApp Cloud API** (`image` + interactive `location` map card + `video`) delivering full media and GPS pins straight to owner and family phones.
 
 ---
 
-## 🏗️ System Architecture & How Everything Works
+## 🏗️ System Architecture & End-to-End Workflow
 
 ```mermaid
 flowchart LR
-    AI["AI Engine (Python)\nYOLOv8 + YuNet + SFace"] -->|"POST /api/camera/frame\nPOST /api/incidents\nGET /api/security/state"| GW["Backend Gateway\nNode.js + Express + Socket.IO\nPort 5000"]
-    AI -->|"Serial USB 115200 baud\nGPIO 18/19/21"| ESP["ESP32 Hardware\nBuzzer + Red/Green LEDs"]
-    AI -->|"Telegram Bot API /\nCallMeBot WhatsApp"| Alerts["Instant Owner Alerts"]
+    CAM["Camera / Video Stream\n(Webcam or IP Stream)"] --> AI["AI Vision Engine (Python)\nYOLOv8 + YuNet + SFace\nai_engine/main.py"]
 
-    GW <-->|"Managed Child Process\nstdin/stdout JSON-RPC"| BIO["web_biometric_service.py\nMulti-Model SFace Worker"]
-    GW <-->|"REST + Socket.IO\n(Real-Time Sync)"| WEB["Web Portal\nindex.html & dealer-dashboard.html"]
-    GW <-->|"REST + Socket.IO\n(LAN / Tunnel)"| APP["Expo Go Mobile App\nVehicleGuardAI_Mobile_New\nMetro Port 8081"]
+    AI -->|"POST /api/camera/frame\nPOST /api/incidents\nPOST /api/incidents/video\nGET /api/security/state"| GW["Backend Gateway & Web App\nNode.js + Express + Socket.IO\nPort 5000 / Render Cloud"]
+
+    AI -->|"Bot API (Photo + Map Pin + MP4)"| TG["Telegram Alerts"]
+    AI -->|"Meta Graph API (Photo + Map Pin + MP4)"| WA["WhatsApp Alerts"]
+
+    GW <-->|"child_process JSON-RPC\nSFace Training & Verify"| BIO["web_biometric_service.py"]
+    GW <-->|"Mongoose ODM"| DB[("MongoDB Atlas\n+ Local JSON Mirror")]
+    GW -->|"Expo Push API"| PUSH["Remote Push Notifications"]
+    GW <-->|"HTTPS REST + Socket.IO\n+ MJPEG Stream"| WEB["Web Platform\nindex.html & dealer-dashboard.html"]
+    GW <-->|"HTTPS REST + Socket.IO\n+ MJPEG WebView"| APK["Standalone Android APK\nVehicleGuard AI (EAS)"]
 ```
 
-### End-to-End Runtime Workflow
+### Runtime Data Flow
 
-1. **Startup & Discovery**:
-   - `backend/server.js` listens on `0.0.0.0:5000`, loads `.env` and JSON/evidence files from disk, and automatically spawns `ai_engine/web_biometric_service.py`.
-   - `VehicleGuardAI_Mobile_New/utils/api.js` resolves the backend URL dynamically in priority order: custom override -> browser hostname -> Expo `Constants.expoConfig.hostUri` LAN IP (`http://<LAN_IP>:5000`) -> `LAN_BACKEND_URL`.
-2. **Registration & Biometric Training Flow**:
-   - Dealer signs into `/dealer-dashboard.html` (`admin` credentials stored in `.env`).
-   - Form data + compressed vehicle photo + 4-pose camera captures are sent to `POST /api/dealer/register-onboard`.
-   - `server.js` saves the face photo under `ai_engine/authorized_faces/`, the vehicle image under `backend/public/vehicle_images/`, updates `dealer_fleet.json`, `vehicle_profile.json`, and `authorized_drivers.json`, asks `web_biometric_service.py` to extract and save SFace 128-D vectors (`models_npy/*.npy` + `biometric_models_db.json`), and emits Socket.IO updates (`dealer_fleet_updated`, `vehicle_profile_updated`) to both Web and Mobile.
-3. **Real-Time Surveillance & Theft Detection Flow**:
-   - When `python -m ai_engine.main` runs, it captures camera/stream frames (`VIDEO_SOURCE`), polls `/api/security/state` every `1.0s`, and pushes resized `480x270` JPEG frames to `POST /api/camera/frame` via `LowLatencyStreamWorker`.
-   - The backend immediately relays frames via `io.volatile.emit('camera_frame', ...)` to the mobile app and pipes MJPEG frames to `/api/camera/stream`.
-   - If `ARMED` and an unrecognized face remains in the driver seat ROI for `>= SUSTAINED_SECONDS`:
-     - Triggers local siren + ESP32 `ALARM_ON` (GPIO 18 Buzzer + GPIO 19 Red LED).
-     - Uploads snapshot + incident JSON + 5-second buffered MP4 clip to `/api/incidents` and `/api/incidents/video`.
-     - Backend sets `securityState = 'ALARM'`, `alarmActive = true`, and emits `alarm_triggered` + `security_state_change` via Socket.IO so all connected Web and Mobile clients sound/show the intrusion alert instantly.
-4. **Remote Control & Silence Flow**:
-   - Pressing **Arm Vehicle**, **Trusted Driver**, **Disarm System**, **Manual Siren Test**, or **Silence Siren** from either the Mobile App or Website Control Center calls `/api/security/command` or `/api/security/siren` -> updates server state -> broadcasts Socket.IO events -> Python AI Engine & ESP32 sync within ~1 second.
+1. **Onboarding & Biometric Enrollment**:
+   - Dealer logs into `/dealer-dashboard.html` (`POST /api/admin/login`).
+   - Dealer submits vehicle plate, model, photo, owner contact, and app login password along with 4-pose camera snapshots (`POST /api/dealer/register-onboard`).
+   - `backend/server.js` stores the vehicle + owner account in MongoDB Atlas (`Vehicle`, `User`, `VehicleAccess`), saves the vehicle image under `backend/public/vehicle_images/`, extracts and stores 128-D SFace embeddings via `ai_engine/web_biometric_service.py` (`ai_engine/authorized_faces/`), and returns an APK Download button + QR code (`GET /api/mobile/qr`).
+2. **Real-Time Surveillance & Theft Detection**:
+   - `ai_engine/main.py` reads `VIDEO_SOURCE` (webcam or DroidCam IP stream), polls security mode/commands every `1.0s`, and streams `480×270` JPEG frames to `/api/camera/frame`.
+   - The backend emits volatile Socket.IO frames and serves `/api/camera/stream` (`multipart/x-mixed-replace` MJPEG) for smooth live monitoring in both the website fullscreen viewer and Android APK.
+   - When `ARMED` and an unauthorized occupant stays in the driver seat ROI for `>= SUSTAINED_SECONDS`:
+     - Triggers alarm siren audio (`ai_engine/sound_alarm.py`) and captures an annotated intruder JPG + rolling 5-second MP4 video (`ai_engine/video_recorder.py`).
+     - Posts snapshot, GPS coordinates, and confidence payload to `/api/incidents` (persisting base64 snapshot into MongoDB Atlas so history images work from any phone over the cloud).
+     - Broadcasts `alarm_triggered` + `security_state_change` via Socket.IO, sends **Expo Push Notifications** to permitted owner/family devices, and dispatches **Photo + Native Map Pin + 5s Video** to **Telegram** and **Meta WhatsApp Cloud API**.
+3. **Shared Owner & Family Remote Control**:
+   - From either the Android APK or Web Control Center, authorized users issue `ARM`, `TRUSTED_DRIVER`, `DISARM`, or `SIREN` actions (`POST /api/security/command`, `POST /api/security/siren`).
+   - Backend validates JWT-style HMAC user token + `VehicleAccess` permissions, logs the actor/action/timestamp into `ActivityLog`, updates cloud state in MongoDB Atlas, broadcasts Socket.IO updates, and syncs state down to the active AI Vision Engine.
 
 ---
 
 ## 🛠️ Complete Technology Stack
 
-| Layer | Technologies & Libraries Used |
+| Layer | Technologies & Libraries |
 | :--- | :--- |
-| **Backend Gateway** | Node.js, Express (`^4.21.2`), Socket.IO (`^4.8.1`), CORS (`^2.8.5`), Multer (`^1.4.5-lts.1`), Node `crypto` (HMAC-SHA256 & `timingSafeEqual`), Node `child_process` |
-| **Web Frontend** | Vanilla HTML5, CSS3 (Custom Emerald-Obsidian theme in `emerald-palette.css` / `home-emerald.css`), ES6 JavaScript (`web-cockpit.js`, `app.js`), Socket.IO client (`4.8.1`), Leaflet (`1.9.4`) + OpenStreetMap tiles, WebRTC `getUserMedia` + Canvas API, Web Speech Synthesis & Web Audio API |
-| **Mobile Application** | React Native (`0.88.0`), Expo SDK (`~58.0.17`), Expo Router (`~58.0.25`), React (`19.3.0`), Axios (`^1.7.9`), `socket.io-client` (`^4.8.1`), `expo-constants`, `expo-linking`, `expo-notifications`, custom SVG QR generator (`toqr`) |
-| **AI & Computer Vision** | Python 3.12, Ultralytics YOLOv8 (`yolov8n.pt`, `>=8.0.0`), OpenCV (`cv2` DNN — **YuNet** `face_detection_yunet_2023mar.onnx` & **SFace** `face_recognition_sface_2021dec.onnx`, `>=4.8.0`), NumPy (`>=1.24.0`), Requests (`>=2.28.0`) |
-| **IoT & Hardware Deterrent** | ESP32 (`hardware/esp32_firmware/esp32_firmware.ino`), USB Serial UART (`115200` baud), Active Buzzer (`GPIO 18`), Red Alert LED (`GPIO 19`), Green Auth LED (`GPIO 21`) |
-| **Notifications & Mapping** | Telegram Bot API, CallMeBot WhatsApp API, OpenStreetMap + Google Maps coordinate deep links |
+| **Backend Gateway** | Node.js, Express (`^4.21.2`), Socket.IO (`^4.8.1`), Mongoose (`^9.13.6`), Multer (`^1.4.5-lts.1`), CORS (`^2.8.5`), Node `crypto` (HMAC-SHA256 & `timingSafeEqual`), `child_process` |
+| **Web Frontend** | Semantic HTML5, CSS3 (`home-emerald.css`, `platform-dashboard.css`, `emerald-palette.css`, `styles.css`), Vanilla ES6 JavaScript (`web-cockpit.js`, `app.js`), Socket.IO Client (`4.8.1`), Leaflet (`1.9.4`) + OpenStreetMap, WebRTC `getUserMedia` + Canvas API, Web Speech Synthesis & Web Audio API |
+| **Mobile Application** | React Native (`0.88.0`), Expo SDK (`~58.0.17`), Expo Router (`~58.0.25`), React (`19.3.0`), Axios (`^1.7.9`), `socket.io-client` (`^4.8.1`), `react-native-webview` (`14.0.1`), `expo-notifications` (`~58.1.6`), `expo-constants`, `expo-linking`, `expo-device`, `@react-native-async-storage/async-storage`, EAS Build |
+| **AI & Computer Vision** | Python 3, Ultralytics YOLOv8 (`yolov8n.pt`, `>=8.0.0`), OpenCV (`>=4.8.0` DNN — **YuNet** `face_detection_yunet_2023mar.onnx` & **SFace** `face_recognition_sface_2021dec.onnx`), NumPy (`>=1.24.0`), Requests (`>=2.28.0`) |
+| **Cloud, Database & Alerts** | Render Web Service (`render.yaml` / `Dockerfile`), MongoDB Atlas, Expo Push Notification Service, Telegram Bot API, Meta WhatsApp Cloud API (`Graph API v21.0+`), OpenStreetMap & Google Maps deep links |
 
 ---
 
-## 💾 Data Storage & Persistence Design
+## 💾 Database Schema & Storage Architecture
 
-VehicleGuard AI uses a **zero-database, local file-backed JSON + binary vector storage architecture** so the entire system runs out of the box without installing MongoDB or PostgreSQL:
+The backend (`backend/db/store.js` & `backend/db/models.js`) uses **MongoDB Atlas** as its primary production store when `MONGODB_URI` is configured, seamlessly mirrored with local JSON & evidence files for fast offline/local fallback:
 
-| Data Category | Storage Path | Format & Contents |
-| :--- | :--- | :--- |
-| **Registered Vehicle Fleet** | `backend/dealer_fleet.json` | JSON array of onboarded vehicles (`id`, `plate`, `model`, `name`, `ownerName`, `ownerPhone`, `securityState`, `alarmActive`, `biometricStatus`, `location`, `latitude`, `longitude`, `immobilized`, `photo`, `vehicleImage`, `registeredAt`) |
-| **Active Vehicle Profile** | `backend/vehicle_profile.json` | JSON object for the currently active synced vehicle (`id`, `plate`, `name`, `model`, `ownerName`, `ownerPhone`, `image`, `lastSync`) |
-| **Authorized Drivers Registry** | `backend/authorized_drivers.json` | JSON array of enrolled owner/driver metadata, roles, confidence, photo filenames, and biometric specs |
-| **Uploaded Vehicle Images** | `backend/public/vehicle_images/` | Saved `.jpg` / `.png` vehicle photos served statically at `/vehicle_images/<filename>` |
-| **Multi-Pose SFace CLI Profile** | `ai_engine/authorized_faces/owner_sface_biometrics.npy` + `owner_reference.jpg` | NumPy dictionary containing 128-D normalized SFace embeddings, centroid vector, and template count enrolled via `python -m ai_engine.train` |
-| **Multi-Model Web Biometric DB** | `ai_engine/authorized_faces/biometric_models_db.json` + `ai_engine/authorized_faces/models_npy/<modelId>.npy` + `auth_face_*.jpg` | Persistent metadata index and per-person 128-D SFace embedding vectors managed by `ai_engine/web_biometric_service.py` |
-| **AI Vision ONNX Models** | `ai_engine/models/` & `./yolov8n.pt` | `face_detection_yunet_2023mar.onnx`, `face_recognition_sface_2021dec.onnx`, and YOLOv8 weights |
-| **Intrusion Snapshots, Clips & Logs** | `ai_engine/evidence/` | Incident `.jpg` snapshots (`theft_*.jpg`, `manual_*.jpg`), `.mp4` 5-second video buffers, and per-incident `.json` metadata loaded automatically by `server.js` on startup |
-| **Ephemeral Runtime State** | In-memory in `backend/server.js` | `securityState` (`ARMED` / `DISARMED` / `TRUSTED_DRIVER` / `ALARM`), `alarmActive`, `latestCameraFrame` buffer (4s live window), `currentCoords`, and `loginAttempts` brute-force tracker |
+| MongoDB Model / Collection | Purpose & Key Fields |
+| :--- | :--- |
+| **`User`** | Individual Owner & Family Member accounts (`userId`, `name`, `email`, `phone`, `passwordHash`, `role`, `expoPushTokens`) |
+| **`Vehicle`** | Registered vehicles (`vehicleId`, `plate`, `model`, `name`, `ownerUserId`, `ownerName`, `ownerPhone`, `vehicleImage`, `securityState`, `alarmActive`, `biometricStatus`, `location`, `latitude`, `longitude`, `registeredAt`) |
+| **`VehicleAccess`** | Role-based vehicle access linking users (`owner` / `family`) to `vehicleId`, `relationship`, and granular `permissions` (`arm`, `disarm`, `trustedDriver`, `siren`, `liveCamera`, `liveLocation`, `securityAlerts`, `manageFamily`), indexed uniquely on `(vehicleId, userId)` |
+| **`FamilyInvite`** | Pending 6-digit invite codes (`inviteId`, `inviteCode`, `vehicleId`, `name`, `email`, `phone`, `relationship`, `permissions`, `status`, `expiresAt`) |
+| **`ActivityLog`** | Timestamped audit history of `ARMED`, `DISARMED`, `TRUSTED_DRIVER`, `SIREN_ON`, `SIREN_OFF`, `INTRUSION_DETECTED`, and family actions (`actorName`, `actorRole`, `actorRelationship`, `vehicleId`, `plate`, `details`) |
+| **`Incident`** | Security breach records synced to cloud (`incidentId`, `event_type`, `security_state`, `vehicle_id`, `timestamp`, `confidence`, `duration_seconds`, `image_id`, `image_base64`, `video_id`, `gps`, `acknowledged`) |
+
+**Local Asset & Biometric Files:**
+- **Trained Face Embeddings**: `ai_engine/authorized_faces/biometric_models_db.json`, `models_npy/<modelId>.npy`, `owner_sface_biometrics.npy`, and `auth_face_*.jpg`
+- **Vehicle Photos**: `backend/public/vehicle_images/`
+- **Local Evidence Archive**: `ai_engine/evidence/` (`.jpg` snapshots, `.mp4` 5-second clips, and per-incident `.json` telemetry)
+- **Local Fallback Mirrors**: `backend/dealer_fleet.json`, `backend/vehicle_profile.json`, `backend/authorized_drivers.json`, and `backend/data/auth_family_db.json`
 
 ---
 
 ## ✨ Core Features Implemented
 
-- **High-Security Admin Login Gate**: `POST /api/admin/login` verifies credentials using SHA-256 constant-time comparison (`crypto.timingSafeEqual`), issues a signed `HttpOnly; SameSite=Lax` cookie (`vg_admin_token`, 12-hour TTL), locks out after 5 failed attempts for 30s, and protects all `/api/dealer/*`, `/api/biometrics/*`, and driver mutation endpoints.
-- **Zero-Cache Static Delivery**: HTML/CSS/JS responses include `Cache-Control: no-store, no-cache, must-revalidate` so frontend changes reflect immediately on reload.
-- **Multi-Angle Web Biometric Capture**: Automated 4-pose facial scan (`Front`, `Left`, `Right`, `Tilt Up`) with voice cues, shutter flash feedback, and instant SFace embedding persistence.
-- **Instant Handover QR + Web Link**: Post-registration modal dynamically renders the active Expo Go QR code (`toqr`) and provides one-click navigation to the website's **Vehicle Control Center**.
-- **Low-Latency Live Camera Relay**: Single-slot bounded queue (`maxsize=1`) in Python + volatile Socket.IO emission (`camera_frame`) and MJPEG streaming (`/api/camera/stream`) prevent frame buildup and mobile lag.
-- **Anti-False-Alarm Dual Gate**: Combines YOLOv8 person-in-seat ROI detection, YuNet+SFace 128-D matching (`cosine >= 0.363`, `L2 <= 1.128`), temporal grace frames, and sustained intrusion timing before firing alarms.
+- **High-Security Admin Gate & Role-Based Auth**:
+  - Dealer/Admin cookies use SHA-256 HMAC signatures with `HttpOnly; SameSite=Lax` flags and brute-force lockout.
+  - Owner and Family accounts authenticate via HMAC-signed Bearer tokens (`USER_AUTH_SECRET`) with backend permission enforcement on every command, map, camera, siren, and incident endpoint.
+- **Dealer Onboarding + One-Click App Handover**:
+  - Checks unique registration plates/mobile numbers, compresses/uploads vehicle photos, runs 4-pose webcam biometric capture, creates owner app credentials, and provides both **Direct APK Download + Scannable APK QR Code** and web cockpit launch.
+- **Low-Lag Live Camera & Fullscreen Surveillance Controls**:
+  - Lightweight `480×270` stream relay with MJPEG playback inside Web (`dealer-dashboard.html`) and Mobile (`CameraStreamView.jsx`), including overlaid **Arm Vehicle / Trusted Driver / Disarm / Siren** controls in fullscreen mode.
+- **Family Access Management & Deep Links**:
+  - Generate shareable clickable invite links (`/join/<codeOrId>`) + 6-digit invite codes; assign or edit individual family member permissions; view live audit logs of who armed or disarmed the vehicle.
+- **Instant Rich Multi-Channel Security Alerts**:
+  - **Mobile App**: Real-time Socket.IO alarm modal + audible deterrent + Expo remote push notifications even when app is backgrounded/closed.
+  - **Telegram & Meta WhatsApp Cloud API**: Dispatches intruder photo with breach telemetry, native interactive GPS map pin, and 5-second MP4 video clip in parallel.
 
 ---
 
 ## 🔌 Backend REST API & WebSocket Reference
 
-### Admin & Biometrics
-- `GET /api/admin/session` — Check current admin cookie session
-- `POST /api/admin/login` / `POST /api/admin/logout` — Authenticate or clear `vg_admin_token` cookie
-- `GET /api/biometrics/models` *(Admin)* — List all stored SFace models
-- `POST /api/biometrics/train` *(Admin)* — Enroll face poses into SFace model store
-- `DELETE /api/biometrics/models/:id` *(Admin)* — Remove a stored biometric model
-- `POST /api/biometrics/verify-frame` *(Admin)* — Verify a base64 frame against stored models
+### Admin, Biometrics & AI Engine Control
+- `GET /api/admin/session` | `POST /api/admin/login` | `POST /api/admin/logout`
+- `GET /api/biometrics/models` *(Admin)* | `POST /api/biometrics/train` *(Admin)* | `DELETE /api/biometrics/models/:id` *(Admin)* | `POST /api/biometrics/verify-frame` *(Admin)*
+- `GET /api/ai-engine/status` | `POST /api/ai-engine/start` *(Admin)* | `POST /api/ai-engine/stop` *(Admin)*
 
-### Dealer Fleet & Onboarding
-- `GET /api/dealer/fleet` *(Admin)* — List registered vehicles
-- `GET /api/dealer/check-unique` *(Admin)* — Validate unique license plate and mobile number
-- `POST /api/dealer/register-onboard` *(Admin)* — Complete vehicle + owner + multi-pose face onboarding
-- `POST /api/dealer/vehicle/:id/command` *(Admin)* — `ARM`, `DISARM`, `TRUSTED_DRIVER`, `IMMOBILIZE`, `RESTORE_IGNITION`, `SIREN_TEST`, `STOP_SIREN`
-- `GET /api/mobile/qr` — Generate live LAN Expo Go QR SVG + gateway/web URLs
+### Owner & Family Authentication (`/api/*` via `routes/authAndFamily.js`)
+- `POST /api/auth/register-owner` | `POST /api/auth/login` | `GET /api/auth/me` | `POST /api/auth/push-token`
+- `POST /api/auth/verify-invite` | `POST /api/auth/register-family` | `GET /join/:codeOrId`
+- `GET /api/vehicles/my` | `POST /api/vehicles/register`
+- `GET /api/family/members` | `POST /api/family/invite` | `DELETE /api/family/invite/:inviteId`
+- `PATCH /api/family/member/:accessId` | `DELETE /api/family/member/:accessId` | `GET /api/family/activity`
 
-### Vehicle Control, Camera, GPS & Evidence
+### Dealer Fleet & Mobile Onboarding
+- `GET /api/dealer/fleet` *(Admin)* | `GET /api/dealer/check-unique` *(Admin)* | `POST /api/dealer/register-onboard` *(Admin)*
+- `POST /api/dealer/vehicle/:id/command` *(Admin)* | `POST /api/dealer/vehicle/:id/owner-credentials` *(Admin)*
+- `GET /api/mobile/qr` | `GET /download-app`
+
+### Security Control, Camera, GPS & Evidence
 - `GET /api/health` | `GET /api/security/state`
-- `POST /api/security/command` — `{ command: "ARM" | "DISARM" | "TRUSTED_DRIVER" | "TRIGGER_SIREN" | "STOP_SIREN" }`
-- `POST /api/security/siren` — `{ action: "activate" | "deactivate" }`
-- `GET /api/gps` | `POST /api/gps`
-- `GET /api/vehicle/profile` | `POST /api/vehicle/profile`
+- `POST /api/security/command` — `ARM`, `DISARM`, `TRUSTED_DRIVER`, `TRIGGER_SIREN`, `STOP_SIREN`
+- `POST /api/security/siren` — `{ action: "activate" | "deactivate" | "stop" }`
+- `GET /api/gps` | `POST /api/gps` | `GET /api/vehicle/profile` | `POST /api/vehicle/profile` | `GET /api/vehicle/photo/:filename`
 - `POST /api/camera/frame` | `GET /api/camera/status` | `GET /api/camera/stream` | `GET /api/camera/latest` | `POST /api/camera/capture`
 - `POST /api/incidents` | `POST /api/incidents/video` | `GET /api/incidents` | `GET /api/incidents/:id` | `PATCH /api/incidents/:id/acknowledge`
 - `GET /api/evidence/snapshot/:filename` | `GET /api/evidence/download/:filename` | `GET /api/evidence/video/:filename`
 
-### Socket.IO Events
-- **Server -> Client**: `security_state_change`, `alarm_triggered`, `alarm_silenced`, `camera_frame`, `gps_update`, `incident_updated`, `incident_alert`, `dealer_fleet_updated`, `vehicle_profile_updated`, `authorized_driver_enrolled`, `authorized_driver_revoked`, `biometric_models_updated`
-- **Client -> Server**: `owner_command`, `request_camera_frame`, `join_room`, `leave_room`
+### Socket.IO Real-Time Events
+- **Server → Client**: `security_state_change`, `alarm_triggered`, `alarm_silenced`, `camera_frame`, `gps_update`, `incident_updated`, `incident_alert`, `activity_logged`, `dealer_fleet_updated`, `vehicle_profile_updated`, `authorized_driver_enrolled`, `authorized_driver_revoked`, `biometric_models_updated`
+- **Client → Server**: `owner_command`, `request_camera_frame`, `join_room`, `leave_room`
 
 ---
 
@@ -161,108 +178,123 @@ VehicleGuard AI uses a **zero-database, local file-backed JSON + binary vector s
 
 ```text
 Mini_Project/
-├── .env / .env.example                 # Camera source, GPS, admin login, Telegram/WhatsApp config
+├── .env / .env.example                     # Camera, GPS, MongoDB, Admin, Telegram & Meta WhatsApp config
+├── render.yaml                             # Render Cloud Blueprint deployment configuration
 ├── ai_engine/
-│   ├── main.py                         # Main YOLOv8 + YuNet + SFace surveillance loop & streamer
-│   ├── train.py                        # Interactive 6-pose CLI biometric training utility
-│   ├── detector.py                     # YOLOv8 person detector & driver ROI check
-│   ├── biometric_authenticator.py      # YuNet + SFace 128-D face recognition & hysteresis
-│   ├── eye_authenticator.py            # Secondary ocular biometric verifier
-│   ├── web_biometric_service.py        # Multi-model SFace JSON-RPC worker for Node backend
-│   ├── state_machine.py                # ARMED / DISARMED / TRUSTED_DRIVER / ALARM state machine
-│   ├── sound_alarm.py                  # PC 110dB deterrent alarm audio player
-│   ├── video_recorder.py               # Pre/post-event rolling MP4 evidence recorder
-│   ├── hardware_controller.py          # ESP32 Serial UART bridge
-│   ├── authorized_faces/               # Stored .npy SFace vectors, model DB JSON & reference photos
-│   └── evidence/                       # Saved intruder JPG snapshots, MP4 clips & incident JSONs
+│   ├── main.py                             # YOLOv8 + YuNet + SFace real-time surveillance & MJPEG relay
+│   ├── train.py                            # CLI 6-pose biometric training utility
+│   ├── detector.py                         # YOLOv8 occupant & driver ROI detector
+│   ├── biometric_authenticator.py          # YuNet + SFace 128-D face matcher & temporal hysteresis
+│   ├── eye_authenticator.py                # Secondary ocular biometric verifier
+│   ├── web_biometric_service.py            # Multi-model SFace JSON-RPC worker spawned by Node backend
+│   ├── state_machine.py                    # ARMED / DISARMED / TRUSTED_DRIVER / ALARM logic
+│   ├── sound_alarm.py                      # Audible siren alert playback
+│   ├── video_recorder.py                   # Rolling pre/post-event 5-second MP4 clip recorder
+│   ├── backend_client.py                   # Backend incident uploader + Telegram & Meta WhatsApp dispatcher
+│   ├── config.py                           # Unified env loader & AI configuration
+│   ├── authorized_faces/                   # Saved .npy face vectors, model index JSON & reference photos
+│   └── evidence/                           # Captured intruder JPGs, MP4 video clips & telemetry JSONs
 ├── backend/
-│   ├── server.js                       # Express + Socket.IO gateway, auth, QR & biometric IPC
+│   ├── server.js                           # Express + Socket.IO API gateway, cloud relay & biometric IPC
+│   ├── Dockerfile                          # Container build definition for cloud deployment
 │   ├── package.json
-│   ├── dealer_fleet.json               # Persisted fleet directory
-│   ├── vehicle_profile.json            # Persisted active vehicle profile
-│   ├── authorized_drivers.json         # Persisted authorized driver list
+│   ├── db/
+│   │   ├── models.js                       # Mongoose schemas (User, Vehicle, VehicleAccess, FamilyInvite, ActivityLog, Incident)
+│   │   └── store.js                        # MongoDB Atlas + local JSON dual-persistence storage layer
+│   ├── routes/
+│   │   └── authAndFamily.js                # Owner/Family registration, login, invites & RBAC middleware
+│   ├── services/
+│   │   └── pushNotifications.js            # Expo Push Notification dispatcher
+│   ├── utils/                              # Security helpers
 │   └── public/
-│       ├── index.html                  # Landing page (Emerald-Obsidian theme)
-│       ├── dealer-dashboard.html       # Admin login, onboarding studio, handover QR & Web Control Center
-│       ├── web-cockpit.js              # Web Control Center, Leaflet OSM radar & Evidence Vault controller
-│       └── vehicle_images/             # Saved uploaded vehicle photographs
-├── VehicleGuardAI_Mobile_New/
-│   ├── app/                            # Expo Router screens: index, map, camera, siren, evidence, settings
-│   ├── components/                     # UI cards, SecurityModeControl, SirenControlCard, CameraStreamView, LiveMapEmbed
-│   ├── hooks/                          # useVehicleSecurity & useSocketClient
-│   └── utils/                          # Dynamic LAN/hostUri API resolution, Socket events, audio player
-├── hardware/
-│   ├── README.md                       # ESP32 wiring & flashing guide
-│   └── esp32_firmware/                 # Arduino sketch for GPIO 18/19/21
-└── scripts/
-    └── generate_qr.js                  # CLI QR generator for Expo Go URL
+│       ├── index.html & home-emerald.css   # Responsive public landing page
+│       ├── dealer-dashboard.html & platform-dashboard.css # Admin gate, onboarding studio & Web Cockpit
+│       ├── web-cockpit.js & app.js         # Camera stream, Leaflet GPS map, biometrics & fleet controller
+│       └── vehicle_images/                 # Saved uploaded vehicle photographs
+└── VehicleGuardAI_Mobile_New/
+    ├── app.json & eas.json                 # Standalone Android APK config (com.vehicleguard.ai) & EAS profiles
+    ├── app/                                # Screens: login, register-owner, register-family, index (Home),
+    │                                       # map, camera, siren, evidence, family, settings
+    ├── components/                         # SecurityModeControl, SirenControlCard, CameraStreamView,
+    │                                       # LiveMapEmbed, IntruderAlarmModal
+    ├── hooks/                              # useVehicleSecurity & useSocketClient
+    └── utils/                              # API client, notifications, audio siren & auth storage
 ```
 
 ---
 
-## ⚙️ Configuration (`.env`)
+## ⚙️ Environment Configuration (`.env`)
 
-Configure your environment in `.env` (template in [`.env.example`](.env.example)):
+Use [`.env.example`](.env.example) as a reference to configure your `.env`:
 
 ```env
-VIDEO_SOURCE=0                  # 0 for webcam, or IP stream URL (e.g. DroidCam http://...:4747/video)
+# AI Camera & GPS
+VIDEO_SOURCE=0                              # 0 for webcam or IP stream URL (e.g. DroidCam)
 VEHICLE_ID=veh_01
-SUSTAINED_SECONDS=3.0           # Seconds unauthorized person must be in seat before alarm
+SUSTAINED_SECONDS=3.0
 SOUND_ENABLED=true
-
-GPS_MODE=EXACT
+GPS_MODE=DYNAMIC
 VEHICLE_LATITUDE=13.044266
 VEHICLE_LONGITUDE=74.977950
 VEHICLE_LOCATION_NAME=Solapur-Mangalore Highway Corridor, Moodabidri
 
-# Dealer Portal Admin Credentials
+# Database & Security
+MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/vehicleguard?retryWrites=true&w=majority
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=VehicleGuard@2026
+USER_AUTH_SECRET=<64-char-random-secret>
+ADMIN_AUTH_SECRET=<64-char-random-secret>
 
-# Optional Instant Notifications
+# Instant Telegram Alerts
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=
-WHATSAPP_PHONE=
-WHATSAPP_API_KEY=
+
+# Instant Meta WhatsApp Cloud API Alerts (Photo + Map Pin + Video)
+WHATSAPP_TOKEN=
+WHATSAPP_PHONE_NUMBER_ID=
+WHATSAPP_RECIPIENT_PHONES=91XXXXXXXXXX
+WHATSAPP_TEMPLATE_NAME=
+WHATSAPP_TEMPLATE_LANG=en_US
+WHATSAPP_GRAPH_VERSION=v21.0
 ```
 
 ---
 
-## ▶️ How to Run the Project Manually
+## ▶️ Running Locally & Cloud Deployment
 
-Open separate PowerShell terminals inside `C:\Users\abhin\Downloads\Mini_Project`:
+### 1. Cloud Deployment (Render + MongoDB Atlas)
+- **Live Cloud Service**: `https://vehicleguard-ai-backend.onrender.com`
+- Configured via [`render.yaml`](render.yaml) pointing to `backend/`.
+- Required Render environment variables: `MONGODB_URI`, `USER_AUTH_SECRET`, `ADMIN_AUTH_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`.
+- Verify health endpoint: `GET https://vehicleguard-ai-backend.onrender.com/api/health` → returns `"status": "online"` and `"dbMode": "mongodb"`.
 
-### 1. Start the Backend Gateway & Web Portal (Port `5000`)
-```powershell
-cd backend
-npm install
-node server.js
-```
-- **Website Home**: `http://localhost:5000/index.html`
-- **Dealer Portal & Web Control Center**: `http://localhost:5000/dealer-dashboard.html`
-
-### 2. Start the Mobile App (Expo Go — Port `8081`)
-Check your PC's Wi-Fi IP (`ipconfig`), then run:
+### 2. Standalone Android APK Build (EAS Build)
+`VehicleGuardAI_Mobile_New/eas.json` targets `"EXPO_PUBLIC_API_URL": "https://vehicleguard-ai-backend.onrender.com"` so the installed APK works independently over Wi-Fi or 4G/5G without needing Expo Go or your PC backend running:
 ```powershell
 cd VehicleGuardAI_Mobile_New
 npm install
-$env:REACT_NATIVE_PACKAGER_HOSTNAME="<YOUR_WIFI_IP>"
-npx expo start --web --max-workers 1
+npx eas-cli build -p android --profile preview
 ```
-- Scan the QR code shown in the terminal (or in the Website Handover Modal after registration) using **Expo Go** on your phone on the same Wi-Fi network.
 
-### 3. (Optional) Run the Python AI Surveillance & Biometric Training Engine
-Install Python requirements once:
-```powershell
-pip install -r ai_engine/requirements.txt
-```
-- **Train multi-pose owner biometrics via webcam (6 poses / 150 samples)**:
+### 3. Running Locally on Windows (Development / Live Camera Engine)
+- **Start Backend Gateway & Web Platform (Port `5000`)**:
+  ```powershell
+  cd backend
+  npm install
+  node server.js
+  ```
+- **Start AI Vision Surveillance Engine (Camera, Face Recognition & Telegram/WhatsApp Alerts)**:
+  ```powershell
+  pip install -r ai_engine/requirements.txt
+  python -m ai_engine.main
+  ```
+- **Train Face Biometrics via Terminal (Optional CLI Trainer)**:
   ```powershell
   python -m ai_engine.train
   ```
-- **Start live AI Surveillance + Mobile CCTV Stream**:
+- **Start Expo Dev Server (Optional Mobile Dev Mode)**:
   ```powershell
-  python -m ai_engine.main
+  cd VehicleGuardAI_Mobile_New
+  npm install
+  npx expo start --web -c
   ```
-
-*(Or use [`start_all.bat`](start_all.bat), [`start_backend.bat`](start_backend.bat), [`start_mobile.bat`](start_mobile.bat), and [`run_ai_engine.bat`](run_ai_engine.bat) on Windows.)*
