@@ -1246,7 +1246,7 @@
     const imgEl = document.getElementById('handoverVehImg');
     if (imgEl) imgEl.src = regInfo?.vehicleImage || '/car_suv.jpg';
 
-    const defaultApkUrl = 'https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk';
+    const defaultApkUrl = 'https://expo.dev/artifacts/eas/AbQzdA-ENtcMu-BkbuFtZn5_CTH6g34M0tvI5Eify7w.apk';
     const qrBox = document.getElementById('handoverQrContainer');
     const apkUrlEl = document.getElementById('handoverApkUrl');
     const downloadBtnEl = document.getElementById('handoverDownloadApkBtn');

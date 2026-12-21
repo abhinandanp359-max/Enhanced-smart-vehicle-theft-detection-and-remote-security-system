@@ -23,7 +23,7 @@ const {
 
 const APK_DOWNLOAD_URL =
   process.env.APK_DOWNLOAD_URL ||
-  'https://expo.dev/artifacts/eas/4xS4xfVhZ3lxBM4OPk1rEPi3k6JxZVMhZRTBLGAs__I.apk';
+  'https://expo.dev/artifacts/eas/AbQzdA-ENtcMu-BkbuFtZn5_CTH6g34M0tvI5Eify7w.apk';
 
 const app = express();
 const server = http.createServer(app);

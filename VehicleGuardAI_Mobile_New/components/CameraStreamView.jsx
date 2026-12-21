@@ -8,7 +8,7 @@ import { captureEvidenceSnapshot, getCameraStatus, getLatestCameraUrl, getStream
 import { useSocketClient } from '../hooks/useSocketClient';
 import { EVENTS } from '../utils/socketEvents';
 
-// Double-buffered zero-flicker, zero-lag frame renderer for native Android/iOS
+// Fixed-slot double-buffered zero-flicker, zero-lag frame renderer for native Android/iOS
 const LiveFrameView = React.memo(function LiveFrameView({
   slotUris,
   frontIdx,
@@ -17,29 +17,36 @@ const LiveFrameView = React.memo(function LiveFrameView({
   onSlotLoaded,
 }) {
   if (!slotUris[0] && !slotUris[1]) return null;
-  const backIdx = frontIdx === 0 ? 1 : 0;
   return (
-    <View style={[style, { position: 'relative', overflow: 'hidden' }]}>
-      {Boolean(slotUris[frontIdx]) && (
-        <Image
-          source={{ uri: slotUris[frontIdx] }}
-          style={[StyleSheet.absoluteFillObject, { zIndex: 2, backgroundColor: '#040B07' }]}
-          resizeMode={resizeMode}
-          fadeDuration={0}
-          progressiveRenderingEnabled={false}
-        />
-      )}
-      {Boolean(slotUris[backIdx]) && slotUris[backIdx] !== slotUris[frontIdx] && (
-        <Image
-          source={{ uri: slotUris[backIdx] }}
-          style={[StyleSheet.absoluteFillObject, { zIndex: 1 }]}
-          resizeMode={resizeMode}
-          fadeDuration={0}
-          progressiveRenderingEnabled={false}
-          onLoad={() => onSlotLoaded && onSlotLoaded(backIdx)}
-          onError={() => onSlotLoaded && onSlotLoaded(backIdx)}
-        />
-      )}
+    <View style={[style, { position: 'relative', overflow: 'hidden', backgroundColor: '#040B07' }]}>
+      {[0, 1].map((idx) => {
+        const uri = slotUris[idx];
+        if (!uri) return null;
+        const isFront = idx === frontIdx;
+        return (
+          <Image
+            key={`frame-slot-${idx}`}
+            source={{ uri }}
+            style={[
+              StyleSheet.absoluteFillObject,
+              {
+                zIndex: isFront ? 2 : 1,
+                elevation: isFront ? 2 : 1,
+                opacity: isFront ? 1 : 0.01,
+              },
+            ]}
+            resizeMode={resizeMode}
+            fadeDuration={0}
+            progressiveRenderingEnabled={false}
+            onLoad={() => {
+              if (!isFront && onSlotLoaded) onSlotLoaded(idx);
+            }}
+            onError={() => {
+              if (!isFront && onSlotLoaded) onSlotLoaded(idx);
+            }}
+          />
+        );
+      })}
     </View>
   );
 });
@@ -118,6 +125,7 @@ export default function CameraStreamView({
   }, []);
 
   const handleSlotLoaded = React.useCallback((loadedBackIdx) => {
+    if (loadedBackIdx === frontIdxRef.current) return;
     if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
     frontIdxRef.current = loadedBackIdx;
     setFrontIdx(loadedBackIdx);
