@@ -1446,16 +1446,15 @@ app.post('/api/ai-engine/start', requireAdminAuth, (req, res) => {
 
 app.post('/api/ai-engine/stop', requireAdminAuth, (req, res) => {
   try {
-    if (!aiEngineProcess) {
-      return res.json({ success: true, running: false });
+    const pid = aiEngineProcess?.pid;
+    if (aiEngineProcess) {
+      if (process.platform === 'win32' && pid) {
+        spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
+      } else {
+        aiEngineProcess.kill('SIGTERM');
+      }
+      aiEngineProcess = null;
     }
-    const pid = aiEngineProcess.pid;
-    if (process.platform === 'win32' && pid) {
-      spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
-    } else {
-      aiEngineProcess.kill('SIGTERM');
-    }
-    aiEngineProcess = null;
     latestCameraFrame = null;
     io.emit('ai_engine_status', { running: false });
     res.json({ success: true, running: false });

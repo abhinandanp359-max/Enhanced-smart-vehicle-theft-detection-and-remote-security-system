@@ -569,17 +569,16 @@
   }
 
   window.toggleSharedAiCamera = async function toggleSharedAiCamera(silentOnError = false) {
-    // Stop OpenCV AI Engine (or browser cam) when already running
-    if (state.aiEngineRunning || state.aiCameraActive) {
+    // Stop OpenCV AI Engine, active gateway stream, or browser cam when already running
+    if (state.aiEngineRunning || state.aiCameraActive || state.gatewayStreamActive) {
       if (silentOnError) return;
-      if (state.aiEngineRunning) {
-        try {
-          await fetch('/api/ai-engine/stop', { method: 'POST', credentials: 'same-origin' });
-        } catch (e) {}
-        state.aiEngineRunning = false;
-        state.gatewayStreamActive = false;
-      }
+      try {
+        await fetch('/api/ai-engine/stop', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {}
+      state.aiEngineRunning = false;
+      state.gatewayStreamActive = false;
       stopSurveillanceCamera();
+      updateCameraBadges('STANDBY', false);
       return;
     }
 
@@ -599,20 +598,46 @@
       window.location.hostname.includes('onrender.com') ||
       (window.location.protocol === 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname));
 
+    const pickRealWebcamId = async () => {
+      if (!navigator.mediaDevices?.enumerateDevices) return null;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter((d) => d.kind === 'videoinput');
+      const isVirtual = (label = '') => /droidcam|obs|virtual|snap|iriun|epoccam/i.test(label);
+      const realCams = cams.filter((d) => d.label && !isVirtual(d.label));
+      const preferred =
+        realCams.find((d) => /hp|integrated|built-in|webcam|hd|usb|front/i.test(d.label)) ||
+        realCams[0];
+      return preferred ? preferred.deviceId : null;
+    };
+
     const startBrowserCloudStream = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (!silentOnError) alert('Browser camera access requires HTTPS and camera permissions.');
         updateCameraBadges('STANDBY', false);
         return false;
       }
+      let realId = await pickRealWebcamId();
       try {
         aiStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          video: realId
+            ? { deviceId: { exact: realId }, width: { ideal: 640 }, height: { ideal: 360 } }
+            : { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
           audio: false,
         });
       } catch (constraintErr) {
-        // Fallback for desktop webcams or mobile devices without facingMode/resolution match
         aiStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      // If browser initially hid labels and picked DroidCam, re-check now that permission is granted
+      const activeTrack = aiStream?.getVideoTracks?.()[0];
+      if (activeTrack && /droidcam|obs|virtual/i.test(activeTrack.label || '')) {
+        realId = await pickRealWebcamId();
+        if (realId) {
+          aiStream.getTracks().forEach((t) => t.stop());
+          aiStream = await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: realId }, width: { ideal: 640 }, height: { ideal: 360 } },
+            audio: false,
+          });
+        }
       }
       state.aiCameraActive = true;
       attachCameraStreamToVisibleStage();
