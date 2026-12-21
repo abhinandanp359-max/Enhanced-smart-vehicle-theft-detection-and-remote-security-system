@@ -693,10 +693,28 @@ async function syncIncidentToDb(incidentObj) {
   if (dbMode !== 'mongodb' || !incidentObj || !incidentObj._id) return;
   try {
     const copy = { ...incidentObj };
-    delete copy.image_base64;
     await models.Incident.findOneAndUpdate({ _id: copy._id }, { $set: copy }, { upsert: true });
   } catch (e) {
     console.warn('[Store] Incident sync notice:', e.message);
+  }
+}
+
+async function listIncidentsFromDb(limit = 60) {
+  if (dbMode !== 'mongodb') return [];
+  try {
+    return await models.Incident.find({}).sort({ timestamp: -1 }).limit(limit).lean();
+  } catch (e) {
+    console.warn('[Store] Incident list notice:', e.message);
+    return [];
+  }
+}
+
+async function findIncidentByImageId(filename) {
+  if (dbMode !== 'mongodb' || !filename) return null;
+  try {
+    return await models.Incident.findOne({ image_id: filename }).lean();
+  } catch (e) {
+    return null;
   }
 }
 
@@ -737,4 +755,6 @@ module.exports = {
   getActivityLogsForVehicles,
   getPushRecipientsForVehicle,
   syncIncidentToDb,
+  listIncidentsFromDb,
+  findIncidentByImageId,
 };

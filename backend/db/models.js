@@ -102,6 +102,7 @@ const IncidentSchema = new mongoose.Schema({
   confidence: { type: String, default: '0.95' },
   duration_seconds: { type: String, default: '3.0' },
   image_id: { type: String, default: '' },
+  image_base64: { type: String, default: '' },
   video_id: { type: String, default: '' },
   gps: { type: mongoose.Schema.Types.Mixed, default: {} },
   acknowledged: { type: Boolean, default: false },

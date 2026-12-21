@@ -751,22 +751,59 @@ app.patch('/api/incidents/:id/acknowledge', async (req, res) => {
   }
 });
 
-// 5. Static Evidence Serving (Images & Videos)
-app.get('/api/evidence/snapshot/:filename', (req, res) => {
-  const filePath = path.join(EVIDENCE_DIR, req.params.filename);
+// 5. Static Evidence Serving (Images & Videos — with MongoDB Base64 fallback for Cloud/Render)
+async function resolveIncidentImageBuffer(filename) {
+  const safeName = path.basename(String(filename || ''));
+  const filePath = path.join(EVIDENCE_DIR, safeName);
   if (fs.existsSync(filePath)) {
-    res.sendFile(filePath);
-  } else {
+    return { filePath, buffer: null };
+  }
+
+  let inc = incidents.find((i) => i.image_id === safeName && i.image_base64);
+  if (!inc) {
+    inc = await store.findIncidentByImageId(safeName);
+  }
+  if (inc && inc.image_base64 && typeof inc.image_base64 === 'string') {
+    const rawB64 = inc.image_base64.replace(/^data:image\/[^;]+;base64,/, '');
+    if (rawB64) {
+      return { filePath: null, buffer: Buffer.from(rawB64, 'base64') };
+    }
+  }
+  return { filePath: null, buffer: null };
+}
+
+app.get('/api/evidence/snapshot/:filename', async (req, res) => {
+  try {
+    const { filePath, buffer } = await resolveIncidentImageBuffer(req.params.filename);
+    if (filePath) {
+      return res.sendFile(filePath);
+    }
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.send(buffer);
+    }
     res.status(404).send('Snapshot image not found');
+  } catch (err) {
+    res.status(500).send('Error loading snapshot');
   }
 });
 
-app.get('/api/evidence/download/:filename', (req, res) => {
-  const filePath = path.join(EVIDENCE_DIR, req.params.filename);
-  if (fs.existsSync(filePath)) {
-    res.download(filePath, req.params.filename);
-  } else {
+app.get('/api/evidence/download/:filename', async (req, res) => {
+  try {
+    const safeName = path.basename(String(req.params.filename || 'evidence.jpg'));
+    const { filePath, buffer } = await resolveIncidentImageBuffer(safeName);
+    if (filePath) {
+      return res.download(filePath, safeName);
+    }
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+      return res.send(buffer);
+    }
     res.status(404).send('Evidence file not found');
+  } catch (err) {
+    res.status(500).send('Error downloading snapshot');
   }
 });
 
@@ -2198,6 +2235,37 @@ io.on('connection', async (socket) => {
 
 (async () => {
   await store.initStore(dealerFleet);
+
+  // Merge cloud MongoDB incidents & snapshot images with any local evidence files
+  try {
+    const dbIncidents = await store.listIncidentsFromDb(60);
+    const byId = new Map();
+    for (const item of dbIncidents) {
+      byId.set(item._id, item);
+    }
+    for (const localItem of incidents) {
+      const existing = byId.get(localItem._id) || {};
+      let imgB64 = localItem.image_base64 || existing.image_base64 || '';
+      if (!imgB64 && localItem.image_id) {
+        const snapPath = path.join(EVIDENCE_DIR, path.basename(localItem.image_id));
+        if (fs.existsSync(snapPath)) {
+          try {
+            imgB64 = `data:image/jpeg;base64,${fs.readFileSync(snapPath).toString('base64')}`;
+          } catch (e) {}
+        }
+      }
+      const merged = { ...existing, ...localItem, ...(imgB64 ? { image_base64: imgB64 } : {}) };
+      byId.set(localItem._id, merged);
+      if (imgB64 && !existing.image_base64) {
+        await store.syncIncidentToDb(merged);
+      }
+    }
+    incidents = Array.from(byId.values()).sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
+    console.log(`[Evidence] Synced ${incidents.length} security incidents (${incidents.filter((i) => i.image_base64).length} with cloud snapshots).`);
+  } catch (syncErr) {
+    console.warn('[Evidence] Startup MongoDB sync notice:', syncErr.message);
+  }
+
   server.listen(PORT, '0.0.0.0', () => {
     const os = require('os');
     const nets = os.networkInterfaces();

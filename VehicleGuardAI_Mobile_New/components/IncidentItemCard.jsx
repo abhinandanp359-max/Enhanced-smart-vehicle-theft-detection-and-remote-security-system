@@ -19,7 +19,7 @@ export default function IncidentItemCard({ incident, onSelect, onAcknowledge }) 
   const locationName = gps.location_name || 'Vehicle Telemetry Location';
   const mapsUrl = gps.google_maps_url || `https://www.google.com/maps?q=${lat},${lng}`;
 
-  const imageUrl = incident.image_id ? getSnapshotUrl(incident.image_id) : null;
+  const imageUrl = incident.image_base64 || (incident.image_id ? getSnapshotUrl(incident.image_id) : null);
 
   return (
     <View style={styles.card}>

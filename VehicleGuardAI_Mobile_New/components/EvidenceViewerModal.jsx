@@ -8,7 +8,7 @@ import { getSnapshotUrl, getDownloadUrl } from '../utils/api';
 export default function EvidenceViewerModal({ incident, visible, onClose }) {
   if (!incident) return null;
 
-  const imageUrl = incident.image_id ? getSnapshotUrl(incident.image_id) : null;
+  const imageUrl = incident.image_base64 || (incident.image_id ? getSnapshotUrl(incident.image_id) : null);
   const downloadUrl = incident.image_id ? getDownloadUrl(incident.image_id) : null;
 
   const conf = incident.confidence ? `${(parseFloat(incident.confidence) * 100).toFixed(0)}%` : '94%';
