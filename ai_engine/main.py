@@ -383,7 +383,7 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
             prev_time = now
 
             # Sync remote security state (ARMED / DISARMED / TRUSTED_DRIVER / SIREN) from phone app
-            if now - last_state_poll > 1.0:
+            if now - last_state_poll > 0.5:
                 last_state_poll = now
                 try:
                     r = state_session.get("http://localhost:5000/api/security/state", timeout=0.25)
@@ -396,9 +396,10 @@ def run_pipeline(source=VIDEO_SOURCE, sustained_sec=SUSTAINED_SECONDS, sound_on=
                         if remote_alarm and not siren.is_playing():
                             siren.start()
                             hardware.trigger_alarm()
-                        elif not remote_alarm and siren.is_playing() and state_machine.detection_state != DetectionState.ALARM_ACTIVE:
-                            siren.stop()
-                            hardware.silence_alarm()
+                        elif not remote_alarm and siren.is_playing():
+                            if state_machine.detection_state != DetectionState.ALARM_ACTIVE or remote_mode in ("TRUSTED_DRIVER", "DISARMED"):
+                                siren.stop()
+                                hardware.silence_alarm()
 
                         if remote_mode == "TRUSTED_DRIVER" and state_machine.system_mode != SystemMode.TRUSTED_DRIVER:
                             state_machine.set_trusted_driver()

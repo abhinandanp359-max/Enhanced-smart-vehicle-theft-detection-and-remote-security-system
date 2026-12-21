@@ -140,7 +140,7 @@
           syncGatewayCameraStatus();
           loadCockpitIncidents();
         }
-      }, 3500);
+      }, 1500);
     }
 
     const params = new URLSearchParams(window.location.search);
@@ -167,8 +167,22 @@
       const res = await fetch('/api/security/state');
       if (!res.ok) return;
       const data = await res.json();
-      state.securityMode = data.state || 'ARMED';
-      state.alarmActive = Boolean(data.alarmActive) || data.state === 'ALARM';
+      const prevAlarm = Boolean(state.alarmActive);
+      const nextMode = data.state || 'ARMED';
+      const nextAlarm = Boolean(data.alarmActive) || nextMode === 'ALARM';
+
+      state.securityMode = nextMode;
+      state.alarmActive = nextAlarm;
+      if (nextMode === 'TRUSTED_DRIVER' || nextMode === 'DISARMED') {
+        state.unauthorizedSince = null;
+        state.intruderAlertedThisVisit = false;
+      }
+      if (!prevAlarm && nextAlarm && typeof window.startDealerSiren === 'function') {
+        window.startDealerSiren();
+      } else if (prevAlarm && !nextAlarm) {
+        if (typeof window.stopDealerSiren === 'function') window.stopDealerSiren();
+        if (typeof window.closeWebAlertModal === 'function') window.closeWebAlertModal();
+      }
       if (data.coords) state.coords = { ...state.coords, ...data.coords };
       renderSecurityAndVehicleUI();
       syncMapsForActiveView();
@@ -385,6 +399,20 @@
       b.classList.toggle('active', alarm);
       b.textContent = alarm ? 'Silence Siren' : 'Siren';
     });
+
+    const ovBar = document.getElementById('ovAuthStatusBar');
+    if (ovBar) {
+      if (mode === 'TRUSTED_DRIVER') {
+        ovBar.textContent = 'TRUSTED DRIVER ACTIVE — Authorized mobile handover mode';
+        ovBar.className = 'vg-auth-status-bar authorized';
+      } else if (mode === 'DISARMED') {
+        ovBar.textContent = 'SYSTEM DISARMED — Intrusion monitoring paused';
+        ovBar.className = 'vg-auth-status-bar';
+      } else if (alarm) {
+        ovBar.textContent = 'SIREN & ALARM ACTIVE — Emergency deterrent engaged!';
+        ovBar.className = 'vg-auth-status-bar unauthorized';
+      }
+    }
 
     // Siren Relay Controls (Overview Quick Button + Control Center Card)
     ['ctrlSirenBadge', 'ovSirenBadge'].forEach((id) => {
@@ -1384,8 +1412,20 @@
   try {
     const sock = io();
     sock.on('security_state_change', (data) => {
+      const prevAlarm = Boolean(state.alarmActive);
       if (data && data.state) state.securityMode = data.state;
       if (data && typeof data.alarmActive === 'boolean') state.alarmActive = data.alarmActive;
+      else if (data?.state === 'ALARM') state.alarmActive = true;
+
+      if (state.securityMode === 'TRUSTED_DRIVER' || state.securityMode === 'DISARMED') {
+        state.unauthorizedSince = null;
+        state.intruderAlertedThisVisit = false;
+      }
+      if (state.alarmActive && !prevAlarm && typeof window.startDealerSiren === 'function') {
+        window.startDealerSiren();
+      } else if (!state.alarmActive && typeof window.stopDealerSiren === 'function') {
+        window.stopDealerSiren();
+      }
       renderSecurityAndVehicleUI();
       syncMapsForActiveView();
     });
@@ -1393,6 +1433,7 @@
       state.alarmActive = true;
       state.securityMode = 'ALARM';
       if (incident?.gps) state.coords = { ...state.coords, ...incident.gps };
+      if (typeof window.startDealerSiren === 'function') window.startDealerSiren();
       renderSecurityAndVehicleUI();
       loadCockpitIncidents();
       syncMapsForActiveView();
@@ -1402,6 +1443,7 @@
     });
     sock.on('alarm_silenced', () => {
       state.alarmActive = false;
+      if (typeof window.stopDealerSiren === 'function') window.stopDealerSiren();
       window.closeWebAlertModal();
       renderSecurityAndVehicleUI();
       syncMapsForActiveView();

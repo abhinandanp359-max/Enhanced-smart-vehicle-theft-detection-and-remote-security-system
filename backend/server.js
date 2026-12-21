@@ -694,6 +694,15 @@ app.post('/api/incidents', upload.any(), async (req, res) => {
     io.to(`vehicle:${targetVehId}`).emit('alarm_triggered', newIncident);
     io.to('owner:owner_01').emit('alarm_triggered', newIncident);
 
+    if (!IS_CLOUD_ENV && !payload.fromCloudRelay && CLOUD_RELAY_BASE) {
+      lastLocalCommandAt = Date.now();
+      fetch(`${CLOUD_RELAY_BASE}/api/incidents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...newIncident, fromCloudRelay: true }),
+      }).catch(() => {});
+    }
+
     // Record Activity & Dispatch Real Remote Push Notifications to Owner & Permitted Family Members
     try {
       const logEntry = await store.appendActivityLog({
@@ -2074,13 +2083,22 @@ app.post('/api/dealer/vehicle/:id/owner-credentials', requireAdminAuth, async (r
   }
 });
 
-async function executeAuthorizedCommand(command, { vehicleId, vehicle, user, access } = {}) {
+async function executeAuthorizedCommand(command, { vehicleId, vehicle, user, access, skipCloudForward = false } = {}) {
   handleCommand(command);
   const cmd = String(command || '').trim().toUpperCase();
   const targetVeh =
     (vehicleId && dealerFleet.find((v) => v.id === vehicleId)) ||
     vehicle ||
     dealerFleet[0];
+
+  if (!IS_CLOUD_ENV && !skipCloudForward && CLOUD_RELAY_BASE) {
+    lastLocalCommandAt = Date.now();
+    fetch(`${CLOUD_RELAY_BASE}/api/security/command`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ command: cmd, vehicleId: targetVeh?.id || vehicleId || 'veh_01' }),
+    }).catch(() => {});
+  }
 
   if (targetVeh) {
     if (cmd.includes('ARM') && !cmd.includes('DISARM')) {
@@ -2271,8 +2289,53 @@ io.on('connection', async (socket) => {
   });
 });
 
+let lastLocalCommandAt = 0;
+let lastSyncedCloudSig = '';
+
+async function pollCloudSecurityState() {
+  if (IS_CLOUD_ENV || !CLOUD_RELAY_BASE) return;
+  if (Date.now() - lastLocalCommandAt < 2500) return;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 1800);
+  try {
+    const r = await fetch(`${CLOUD_RELAY_BASE}/api/security/state`, { signal: ctrl.signal });
+    if (!r.ok) return;
+    const data = await r.json();
+    const cState = data?.state || 'ARMED';
+    const cAlarm = Boolean(data?.alarmActive) || cState === 'ALARM';
+    const sig = `${cState}|${cAlarm}`;
+    if (sig === lastSyncedCloudSig && cState === securityState && cAlarm === alarmActive) return;
+    lastSyncedCloudSig = sig;
+
+    if (cState !== securityState || cAlarm !== alarmActive) {
+      if (cAlarm && !alarmActive) {
+        handleCommand('TRIGGER_SIREN');
+      } else if (!cAlarm && alarmActive) {
+        handleCommand('STOP_SIREN');
+      }
+      if (cState === 'TRUSTED_DRIVER' && securityState !== 'TRUSTED_DRIVER') {
+        handleCommand('TRUSTED_DRIVER');
+      } else if (cState === 'DISARMED' && securityState !== 'DISARMED') {
+        handleCommand('DISARMED');
+      } else if (cState === 'ARMED' && securityState !== 'ARMED' && !cAlarm) {
+        handleCommand('ARMED');
+      }
+    }
+  } catch (e) {
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 (async () => {
   await store.initStore(dealerFleet);
+  if (dealerFleet[0]?.securityState) {
+    securityState = dealerFleet[0].securityState;
+    alarmActive = Boolean(dealerFleet[0].alarmActive) || securityState === 'ALARM';
+  }
+  if (!IS_CLOUD_ENV) {
+    setInterval(pollCloudSecurityState, 1000);
+  }
 
   // Merge cloud MongoDB incidents & snapshot images with any local evidence files
   try {
