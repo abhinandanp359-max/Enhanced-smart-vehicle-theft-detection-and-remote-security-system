@@ -555,7 +555,7 @@
         if (typeof window.lockDealerUI === 'function') window.lockDealerUI('Session expired. Please sign in again.');
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         state.aiEngineRunning = true;
         updateGatewayStreamFallback();
@@ -568,6 +568,30 @@
             clearInterval(fastPoll);
           }
         }, 700);
+      } else if (data?.cloudMode || window.location.hostname.includes('onrender.com')) {
+        // Cloud website mode: use Chrome's webcam and push live frames directly to Render gateway
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (!silentOnError) alert('Browser camera access is unavailable in this browser.');
+          updateCameraBadges('STANDBY', false);
+          return;
+        }
+        aiStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          audio: false,
+        });
+        state.aiCameraActive = true;
+        attachCameraStreamToVisibleStage();
+        startAiRenderLoop();
+        updateCameraBadges('LIVE STREAMING', true);
+        if (ovBar) {
+          ovBar.textContent = 'LIVE — Streaming browser camera to Cloud & Mobile App';
+          ovBar.className = 'vg-auth-status-bar authorized';
+        }
+        if (survBar) {
+          survBar.textContent = 'LIVE — Streaming cabin feed to Cloud & Mobile App';
+          survBar.className = 'vg-auth-status-bar authorized';
+        }
+        streamPushTimerId = setInterval(pushCompositeFrameToGateway, 90);
       } else if (!silentOnError) {
         alert('Could not launch OpenCV AI Engine: ' + (data?.error || 'Server error'));
         updateCameraBadges('STANDBY', false);
@@ -825,12 +849,12 @@
 
     try {
       const out = document.createElement('canvas');
-      out.width = 480;
-      out.height = 270;
+      out.width = 640;
+      out.height = 360;
       const octx = out.getContext('2d');
-      octx.drawImage(video, 0, 0, 480, 270);
-      if (canvas && canvas.width > 0) octx.drawImage(canvas, 0, 0, 480, 270);
-      const b64 = out.toDataURL('image/jpeg', 0.5).split(',')[1];
+      octx.drawImage(video, 0, 0, 640, 360);
+      if (canvas && canvas.width > 0) octx.drawImage(canvas, 0, 0, 640, 360);
+      const b64 = out.toDataURL('image/jpeg', 0.65).split(',')[1];
       await fetch('/api/camera/frame', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

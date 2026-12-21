@@ -712,7 +712,10 @@ async function listIncidentsFromDb(limit = 60) {
 async function findIncidentByImageId(filename) {
   if (dbMode !== 'mongodb' || !filename) return null;
   try {
-    return await models.Incident.findOne({ image_id: filename }).lean();
+    return await models.Incident.findOne({
+      image_id: filename,
+      image_base64: { $exists: true, $ne: '' },
+    }).lean();
   } catch (e) {
     return null;
   }

@@ -420,6 +420,33 @@ app.post('/api/security/siren', async (req, res) => {
 
 // --- Camera Streaming & Live Monitoring Endpoints ---
 
+// Non-blocking cloud frame relay so local OpenCV camera also streams to deployed cloud APK
+const CLOUD_RELAY_BASE = (process.env.CLOUD_BACKEND_URL || 'https://vehicleguard-ai-backend.onrender.com').replace(/\/$/, '');
+const IS_CLOUD_ENV = Boolean(process.env.RENDER || process.env.RAILWAY_ENVIRONMENT || process.env.FLY_APP_NAME);
+let lastCloudRelayAt = 0;
+let cloudRelayInFlight = false;
+
+function relayFrameToCloud(frameBuf) {
+  if (IS_CLOUD_ENV || !CLOUD_RELAY_BASE || cloudRelayInFlight) return;
+  const now = Date.now();
+  if (now - lastCloudRelayAt < 85) return;
+  lastCloudRelayAt = now;
+  cloudRelayInFlight = true;
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 900);
+  fetch(`${CLOUD_RELAY_BASE}/api/camera/frame`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg' },
+    body: frameBuf,
+    signal: ctrl.signal,
+  })
+    .catch(() => {})
+    .finally(() => {
+      clearTimeout(t);
+      cloudRelayInFlight = false;
+    });
+}
+
 // Receive live frame from AI Vision Engine
 app.post('/api/camera/frame', (req, res) => {
   try {
@@ -434,6 +461,7 @@ app.post('/api/camera/frame', (req, res) => {
         buffer: frameBuf,
         timestamp: Date.now(),
       };
+      relayFrameToCloud(frameBuf);
 
       // Broadcast live base64 frame to connected clients via volatile WebSocket (~18 FPS cap, skips work if no clients)
       const now = Date.now();
@@ -1359,6 +1387,14 @@ app.post('/api/ai-engine/start', requireAdminAuth, (req, res) => {
       return res.json({ success: true, alreadyRunning: true, pid: aiEngineProcess.pid });
     }
     const projectRoot = path.join(__dirname, '..');
+    const aiMainPath = path.join(projectRoot, 'ai_engine', 'main.py');
+    if (!fs.existsSync(aiMainPath)) {
+      return res.status(400).json({
+        success: false,
+        cloudMode: true,
+        error: 'Cloud server mode active — starting browser camera stream.',
+      });
+    }
     const outStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stdout.log'), { flags: 'w' });
     const errStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stderr.log'), { flags: 'w' });
     outStream.on('error', () => {});
