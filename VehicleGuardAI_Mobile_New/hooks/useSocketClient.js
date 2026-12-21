@@ -35,6 +35,7 @@ function getOrInitSocket(forceReconnect = false) {
     sharedSocket = io(targetUrl, {
       auth: token ? { token, vehicleId } : undefined,
       transports: ['websocket', 'polling'],
+      rememberUpgrade: true,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,

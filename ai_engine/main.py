@@ -54,13 +54,13 @@ class LowLatencyStreamWorker:
                 continue
 
             try:
-                # 640x360 @ 72% quality: crisp clarity on phone & web with ~4x smaller frames for zero-lag streaming
-                target_h, target_w = 360, 640
+                # 480x270 @ 65% quality: ~12KB per frame for ultra-low-latency smooth mobile playback
+                target_h, target_w = 270, 480
                 if frame.shape[1] != target_w or frame.shape[0] != target_h:
                     hq = cv2.resize(frame, (target_w, target_h), interpolation=cv2.INTER_AREA)
                 else:
                     hq = frame
-                _, buf = cv2.imencode(".jpg", hq, [cv2.IMWRITE_JPEG_QUALITY, 72])
+                _, buf = cv2.imencode(".jpg", hq, [cv2.IMWRITE_JPEG_QUALITY, 65])
                 self.session.post(
                     self.target_url,
                     data=buf.tobytes(),

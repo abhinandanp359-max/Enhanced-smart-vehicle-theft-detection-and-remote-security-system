@@ -8,46 +8,18 @@ import { captureEvidenceSnapshot, getCameraStatus, getLatestCameraUrl, getStream
 import { useSocketClient } from '../hooks/useSocketClient';
 import { EVENTS } from '../utils/socketEvents';
 
-// Fixed-slot double-buffered zero-flicker, zero-lag frame renderer for native Android/iOS
-const LiveFrameView = React.memo(function LiveFrameView({
-  slotUris,
-  frontIdx,
-  style,
-  resizeMode,
-  onSlotLoaded,
-}) {
-  if (!slotUris[0] && !slotUris[1]) return null;
+// Direct single-Image renderer with onLoadEnd backpressure callback (always visible, zero blanking)
+const LiveFrameView = React.memo(function LiveFrameView({ frameUri, style, resizeMode, onFramePainted }) {
+  if (!frameUri) return null;
   return (
-    <View style={[style, { position: 'relative', overflow: 'hidden', backgroundColor: '#040B07' }]}>
-      {[0, 1].map((idx) => {
-        const uri = slotUris[idx];
-        if (!uri) return null;
-        const isFront = idx === frontIdx;
-        return (
-          <Image
-            key={`frame-slot-${idx}`}
-            source={{ uri }}
-            style={[
-              StyleSheet.absoluteFillObject,
-              {
-                zIndex: isFront ? 2 : 1,
-                elevation: isFront ? 2 : 1,
-                opacity: isFront ? 1 : 0.01,
-              },
-            ]}
-            resizeMode={resizeMode}
-            fadeDuration={0}
-            progressiveRenderingEnabled={false}
-            onLoad={() => {
-              if (!isFront && onSlotLoaded) onSlotLoaded(idx);
-            }}
-            onError={() => {
-              if (!isFront && onSlotLoaded) onSlotLoaded(idx);
-            }}
-          />
-        );
-      })}
-    </View>
+    <Image
+      source={{ uri: frameUri }}
+      style={style}
+      resizeMode={resizeMode}
+      fadeDuration={0}
+      progressiveRenderingEnabled={false}
+      onLoadEnd={onFramePainted}
+    />
   );
 });
 
@@ -73,8 +45,7 @@ export default function CameraStreamView({
 }) {
   const isFocused = useIsFocused();
   const { socket, connected: socketConnected } = useSocketClient();
-  const [slotUris, setSlotUris] = useState([null, null]);
-  const [frontIdx, setFrontIdx] = useState(0);
+  const [liveFrameBase64, setLiveFrameBase64] = useState(null);
   const [streamStatus, setStreamStatus] = useState('standby'); // 'live' | 'standby' | 'reconnecting'
   const [capturing, setCapturing] = useState(false);
   const [lastCaptureMsg, setLastCaptureMsg] = useState('');
@@ -82,61 +53,48 @@ export default function CameraStreamView({
 
   const lastFrameTimeRef = useRef(0);
   const watchdogTimerRef = useRef(null);
-  const isDecodingRef = useRef(false);
-  const queuedUriRef = useRef(null);
-  const frontIdxRef = useRef(0);
-  const decodeUnlockTimerRef = useRef(null);
+  const isPaintingRef = useRef(false);
+  const latestPendingUriRef = useRef(null);
+  const paintTimeoutRef = useRef(null);
 
-  const pushNextFrame = React.useCallback((nextUri) => {
-    if (!nextUri) return;
-
-    // On Web, <img> MJPEG handles decoding natively; state only signals live/standby
+  const showFrameNow = React.useCallback((uri) => {
+    if (!uri) return;
     if (Platform.OS === 'web') {
-      setSlotUris([nextUri, null]);
+      setLiveFrameBase64(uri);
       setStreamStatus('live');
       return;
     }
 
-    if (isDecodingRef.current) {
-      // Drop stale intermediate frame: only keep the freshest frame to guarantee zero lag
-      queuedUriRef.current = nextUri;
+    if (isPaintingRef.current) {
+      // Drop intermediate frame while Android finishes decoding current frame -> zero backlog lag
+      latestPendingUriRef.current = uri;
       return;
     }
 
-    isDecodingRef.current = true;
-    const targetBackIdx = frontIdxRef.current === 0 ? 1 : 0;
-
-    if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
-    decodeUnlockTimerRef.current = setTimeout(() => {
-      isDecodingRef.current = false;
-      if (queuedUriRef.current) {
-        const pending = queuedUriRef.current;
-        queuedUriRef.current = null;
-        pushNextFrame(pending);
+    isPaintingRef.current = true;
+    if (paintTimeoutRef.current) clearTimeout(paintTimeoutRef.current);
+    paintTimeoutRef.current = setTimeout(() => {
+      isPaintingRef.current = false;
+      if (latestPendingUriRef.current) {
+        const next = latestPendingUriRef.current;
+        latestPendingUriRef.current = null;
+        showFrameNow(next);
       }
-    }, 220);
+    }, 140);
 
-    setSlotUris((prev) => {
-      const updated = [...prev];
-      updated[targetBackIdx] = nextUri;
-      return updated;
-    });
+    setLiveFrameBase64(uri);
     setStreamStatus('live');
   }, []);
 
-  const handleSlotLoaded = React.useCallback((loadedBackIdx) => {
-    if (loadedBackIdx === frontIdxRef.current) return;
-    if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
-    frontIdxRef.current = loadedBackIdx;
-    setFrontIdx(loadedBackIdx);
-    isDecodingRef.current = false;
-
-    if (queuedUriRef.current) {
-      const pending = queuedUriRef.current;
-      queuedUriRef.current = null;
-      pushNextFrame(pending);
+  const handleFramePainted = React.useCallback(() => {
+    if (paintTimeoutRef.current) clearTimeout(paintTimeoutRef.current);
+    isPaintingRef.current = false;
+    if (latestPendingUriRef.current) {
+      const next = latestPendingUriRef.current;
+      latestPendingUriRef.current = null;
+      showFrameNow(next);
     }
-  }, [pushNextFrame]);
+  }, [showFrameNow]);
 
   // Real-Time Camera Stream Handler (only active when screen/tab is focused)
   useEffect(() => {
@@ -147,20 +105,21 @@ export default function CameraStreamView({
     const onFrame = (data) => {
       if (data?.image_base64) {
         const now = Date.now();
-        if (now - lastFrameTimeRef.current < 45) {
+        if (now - lastFrameTimeRef.current < 40) {
           return;
         }
         lastFrameTimeRef.current = now;
-        pushNextFrame(`data:image/jpeg;base64,${data.image_base64}`);
 
-        // Watchdog: If no frame arrives for 3.5s, cleanly transition to standby
+        showFrameNow(`data:image/jpeg;base64,${data.image_base64}`);
+
+        // Watchdog: If no frame arrives for 4.0s, cleanly transition to standby
         if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
         watchdogTimerRef.current = setTimeout(() => {
-          setSlotUris([null, null]);
-          queuedUriRef.current = null;
-          isDecodingRef.current = false;
+          setLiveFrameBase64(null);
+          latestPendingUriRef.current = null;
+          isPaintingRef.current = false;
           setStreamStatus('standby');
-        }, 3500);
+        }, 4000);
       }
     };
 
@@ -180,9 +139,9 @@ export default function CameraStreamView({
       socket.off(EVENTS.CAMERA_FRAME, onFrame);
       socket.off('connect', onConnect);
       if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
-      if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
+      if (paintTimeoutRef.current) clearTimeout(paintTimeoutRef.current);
     };
-  }, [socket, isFocused, pushNextFrame]);
+  }, [socket, isFocused, showFrameNow]);
 
   // Resilient Fallback Polling (only when focused and WebSocket silent > 2.0s)
   useEffect(() => {
@@ -197,8 +156,8 @@ export default function CameraStreamView({
         const camStatus = await getCameraStatus();
         if (camStatus?.connected && active) {
           const freshUrl = getLatestCameraUrl();
-          pushNextFrame(freshUrl);
-        } else if (active && Date.now() - lastFrameTimeRef.current >= 3500) {
+          showFrameNow(freshUrl);
+        } else if (active && Date.now() - lastFrameTimeRef.current >= 4000) {
           setStreamStatus('standby');
         }
       } catch (e) { }
@@ -211,17 +170,17 @@ export default function CameraStreamView({
       active = false;
       clearInterval(interval);
     };
-  }, [isFocused, pushNextFrame]);
+  }, [isFocused, showFrameNow]);
 
   const handleReconnect = () => {
     setStreamStatus('reconnecting');
-    isDecodingRef.current = false;
-    queuedUriRef.current = null;
+    isPaintingRef.current = false;
+    latestPendingUriRef.current = null;
     if (socket) {
       socket.emit('request_camera_frame');
     }
     setTimeout(() => {
-      if (!slotUris[0] && !slotUris[1]) {
+      if (!liveFrameBase64) {
         setStreamStatus('standby');
       }
     }, 2000);
@@ -240,7 +199,7 @@ export default function CameraStreamView({
     }
   };
 
-  const isLive = Boolean(slotUris[0] || slotUris[1]) && streamStatus === 'live';
+  const isLive = Boolean(liveFrameBase64) && streamStatus === 'live';
 
   // 1. Dashboard Mini Preview Mode
   if (isPreview) {
@@ -259,11 +218,10 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
-              slotUris={slotUris}
-              frontIdx={frontIdx}
-              onSlotLoaded={handleSlotLoaded}
+              frameUri={liveFrameBase64}
               style={styles.previewImage}
               resizeMode="cover"
+              onFramePainted={handleFramePainted}
             />
           )
         ) : (
@@ -309,11 +267,10 @@ export default function CameraStreamView({
               />
             ) : (
               <LiveFrameView
-                slotUris={slotUris}
-                frontIdx={frontIdx}
-                onSlotLoaded={handleSlotLoaded}
+                frameUri={liveFrameBase64}
                 style={styles.fullScreenImage}
                 resizeMode={fitMode}
+                onFramePainted={handleFramePainted}
               />
             )
           ) : (
@@ -412,11 +369,10 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
-              slotUris={slotUris}
-              frontIdx={frontIdx}
-              onSlotLoaded={handleSlotLoaded}
+              frameUri={liveFrameBase64}
               style={styles.fullImage}
               resizeMode="contain"
+              onFramePainted={handleFramePainted}
             />
           )
         ) : (

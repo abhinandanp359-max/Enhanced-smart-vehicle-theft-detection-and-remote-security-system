@@ -429,7 +429,7 @@ let cloudRelayInFlight = false;
 function relayFrameToCloud(frameBuf) {
   if (IS_CLOUD_ENV || !CLOUD_RELAY_BASE || cloudRelayInFlight) return;
   const now = Date.now();
-  if (now - lastCloudRelayAt < 85) return;
+  if (now - lastCloudRelayAt < 65) return;
   lastCloudRelayAt = now;
   cloudRelayInFlight = true;
   const ctrl = new AbortController();
@@ -463,9 +463,9 @@ app.post('/api/camera/frame', (req, res) => {
       };
       relayFrameToCloud(frameBuf);
 
-      // Broadcast live base64 frame to connected clients via volatile WebSocket (~18 FPS cap, skips work if no clients)
+      // Broadcast live base64 frame to connected clients via volatile WebSocket (~22 FPS cap)
       const now = Date.now();
-      if (io.engine.clientsCount > 0 && now - lastSocketPushTime >= 55) {
+      if (io.engine.clientsCount > 0 && now - lastSocketPushTime >= 45) {
         lastSocketPushTime = now;
         const base64Data = frameBuf.toString('base64');
         io.volatile.emit('camera_frame', {

@@ -591,7 +591,7 @@
           survBar.textContent = 'LIVE — Streaming cabin feed to Cloud & Mobile App';
           survBar.className = 'vg-auth-status-bar authorized';
         }
-        streamPushTimerId = setInterval(pushCompositeFrameToGateway, 90);
+        streamPushTimerId = setInterval(pushCompositeFrameToGateway, 65);
       } else if (!silentOnError) {
         alert('Could not launch OpenCV AI Engine: ' + (data?.error || 'Server error'));
         updateCameraBadges('STANDBY', false);
@@ -842,25 +842,30 @@
     } catch (e) {}
   }
 
+  let streamPushInFlight = false;
   async function pushCompositeFrameToGateway() {
-    if (!state.aiCameraActive) return;
+    if (!state.aiCameraActive || streamPushInFlight) return;
     const { video, canvas } = getActiveCameraElements();
     if (!video || video.readyState < 2 || !video.videoWidth) return;
 
+    streamPushInFlight = true;
     try {
       const out = document.createElement('canvas');
-      out.width = 640;
-      out.height = 360;
+      out.width = 480;
+      out.height = 270;
       const octx = out.getContext('2d');
-      octx.drawImage(video, 0, 0, 640, 360);
-      if (canvas && canvas.width > 0) octx.drawImage(canvas, 0, 0, 640, 360);
-      const b64 = out.toDataURL('image/jpeg', 0.65).split(',')[1];
+      octx.drawImage(video, 0, 0, 480, 270);
+      if (canvas && canvas.width > 0) octx.drawImage(canvas, 0, 0, 480, 270);
+      const b64 = out.toDataURL('image/jpeg', 0.6).split(',')[1];
       await fetch('/api/camera/frame', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image_base64: b64 }),
       });
-    } catch (e) {}
+    } catch (e) {
+    } finally {
+      streamPushInFlight = false;
+    }
   }
 
   window.captureWebSnapshot = async function captureWebSnapshot() {
