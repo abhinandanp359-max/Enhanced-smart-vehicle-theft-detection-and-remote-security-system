@@ -612,25 +612,37 @@
 
     const startBrowserCloudStream = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (!silentOnError) alert('Browser camera access requires HTTPS and camera permissions.');
+        if (!silentOnError) {
+          alert('Browser camera access requires HTTPS (open https://vehicleguard-ai-backend.onrender.com/dealer-dashboard.html) and camera permissions.');
+        }
         updateCameraBadges('STANDBY', false);
         return false;
       }
-      let realId = await pickRealWebcamId();
+      // Call getUserMedia synchronously inside the user tap gesture (no await enumerateDevices before it!)
       try {
         aiStream = await navigator.mediaDevices.getUserMedia({
-          video: realId
-            ? { deviceId: { exact: realId }, width: { ideal: 640 }, height: { ideal: 360 } }
-            : { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
+          video: { width: { ideal: 640 }, height: { ideal: 360 }, facingMode: 'user' },
           audio: false,
         });
       } catch (constraintErr) {
+        if (constraintErr?.name === 'NotAllowedError' || constraintErr?.name === 'PermissionDeniedError') {
+          if (!silentOnError) {
+            const isInsecureHttp = window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+            alert(
+              isInsecureHttp
+                ? 'Phone browsers block camera access over HTTP. Please open https://vehicleguard-ai-backend.onrender.com/dealer-dashboard.html instead.'
+                : 'Camera permission is blocked in your browser. Tap the Lock/Settings icon next to the address bar -> Permissions -> Camera -> Allow, then tap Start AI Camera again.'
+            );
+          }
+          updateCameraBadges('STANDBY', false);
+          return false;
+        }
         aiStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
-      // If browser initially hid labels and picked DroidCam, re-check now that permission is granted
+      // On desktop, if Chrome defaulted to DroidCam/OBS virtual camera, swap to the real physical webcam
       const activeTrack = aiStream?.getVideoTracks?.()[0];
       if (activeTrack && /droidcam|obs|virtual/i.test(activeTrack.label || '')) {
-        realId = await pickRealWebcamId();
+        const realId = await pickRealWebcamId();
         if (realId) {
           aiStream.getTracks().forEach((t) => t.stop());
           aiStream = await navigator.mediaDevices.getUserMedia({
