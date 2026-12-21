@@ -560,49 +560,55 @@ body.home-emerald-theme .portal-action-featured {
     line-height: 1.1;
   }
 
-  /* Hero Section on Mobile: Clear contrast scrim & balanced layout */
+  /* Hero Section on Mobile: Keep top copy crisp, showcase car in center, buttons at bottom */
   body.home-emerald-theme .hero-section {
     min-height: auto;
-    padding: 84px 16px 28px;
-    gap: 24px;
+    padding: 82px 16px 26px;
+    gap: 18px;
     background-size: cover;
-    background-position: 62% center;
+    background-position: 68% 44%;
   }
 
   body.home-emerald-theme .hero-section::before {
     background: linear-gradient(
       180deg,
-      rgba(2, 8, 5, 0.92) 0%,
-      rgba(3, 10, 6, 0.85) 55%,
+      rgba(2, 8, 5, 0.90) 0%,
+      rgba(3, 10, 6, 0.72) 28%,
+      rgba(3, 10, 6, 0.14) 44%,
+      rgba(3, 10, 6, 0.18) 58%,
+      rgba(2, 8, 5, 0.82) 76%,
       rgba(2, 8, 5, 0.96) 100%
     );
   }
 
   body.home-emerald-theme .hero-container {
-    gap: 18px;
+    gap: 14px;
+    padding-top: 4px;
+    padding-bottom: 6px;
   }
 
   body.home-emerald-theme .hero-content {
     max-width: 100%;
     text-align: left;
+    gap: 12px;
   }
 
   body.home-emerald-theme .hero-pill {
     padding: 5px 12px;
     font-size: 0.74rem;
-    margin-bottom: 14px;
+    margin-bottom: 6px;
   }
 
   body.home-emerald-theme .hero-heading {
-    font-size: clamp(1.95rem, 8.2vw, 2.5rem);
+    font-size: clamp(1.9rem, 8vw, 2.4rem);
     line-height: 1.12;
-    margin-bottom: 12px;
+    margin-bottom: 4px;
   }
 
   body.home-emerald-theme .hero-description {
-    font-size: 0.94rem;
-    line-height: 1.55;
-    margin-bottom: 20px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin-bottom: 0;
   }
 
   body.home-emerald-theme .hero-cta-group {
@@ -610,15 +616,16 @@ body.home-emerald-theme .portal-action-featured {
     grid-template-columns: 1fr;
     gap: 10px;
     width: 100%;
+    margin-top: clamp(180px, 25vh, 235px);
   }
 
   body.home-emerald-theme .btn-primary,
   body.home-emerald-theme .btn-secondary {
     width: 100%;
     justify-content: center;
-    padding: 13px 18px;
+    padding: 12px 18px;
     font-size: 0.92rem;
-    min-height: 46px;
+    min-height: 45px;
   }
 
   /* Compact 2x2 Feature Grid matching desktop proportions */
