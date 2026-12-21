@@ -10,7 +10,7 @@ import {
 } from './authStorage';
 
 // Fallback URLs for development (Production builds use EXPO_PUBLIC_API_URL or saved Gateway URL)
-export const LAN_BACKEND_URL = 'http://10.38.128.170:5000';
+export const LAN_BACKEND_URL = 'http://10.203.78.170:5000';
 const PROD_ENV_URL = (process.env.EXPO_PUBLIC_API_URL || '').trim().replace(/\/$/, '');
 
 let customBackendUrl = null;

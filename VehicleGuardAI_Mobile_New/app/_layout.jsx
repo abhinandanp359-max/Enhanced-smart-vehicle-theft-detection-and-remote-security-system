@@ -1,7 +1,7 @@
 // app/_layout.jsx
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, StyleSheet, Platform, ActivityIndicator, Text } from 'react-native';
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../utils/theme';
@@ -12,7 +12,6 @@ import IntruderAlarmModal from '../components/IntruderAlarmModal';
 
 function TabsNavigator() {
   const router = useRouter();
-  const segments = useSegments();
   const insets = useSafeAreaInsets();
   const {
     authReady,
@@ -23,17 +22,6 @@ function TabsNavigator() {
     stopSiren,
   } = useVehicleSecurity();
 
-  useEffect(() => {
-    if (!authReady) return;
-    const activeRoute = segments?.[0] || '';
-    const isAuthRoute = ['login', 'register-owner', 'register-family'].includes(activeRoute);
-    if (!isAuthenticated && !isAuthRoute) {
-      router.replace('/login');
-    } else if (isAuthenticated && isAuthRoute) {
-      router.replace('/');
-    }
-  }, [authReady, isAuthenticated, segments, router]);
-
   // Elevate navigation items comfortably above Android system 3-button/gesture bar
   // On Android, 44px ensures the tab bar clears the Back/Home/Recent apps buttons cleanly
   const bottomInset = Math.max(
@@ -42,37 +30,25 @@ function TabsNavigator() {
   );
   const tabHeight = 62 + bottomInset;
 
-  if (!authReady) {
-    return (
-      <View style={[styles.container, { alignItems: 'center', justifyContent: 'center', gap: 12 }]}>
-        <StatusBar style="dark" backgroundColor="#F4F6F8" />
-        <ActivityIndicator size="large" color={colors.primaryGreen} />
-        <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
-          Restoring VehicleGuard session...
-        </Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
-      <StatusBar style="dark" backgroundColor="#F4F6F8" />
+      <StatusBar style="light" backgroundColor="#040B07" />
 
       <Tabs
         screenOptions={{
           headerShown: false,
           tabBarHideOnKeyboard: true,
           tabBarStyle: isAuthenticated ? {
-            backgroundColor: '#FFFFFF',
+            backgroundColor: '#06110B',
             borderTopWidth: 1,
-            borderTopColor: '#E5E7EB',
+            borderTopColor: 'rgba(45, 248, 149, 0.16)',
             height: tabHeight,
             paddingBottom: bottomInset,
             paddingTop: 0,
             shadowColor: '#000',
-            shadowOffset: { width: 0, height: -4 },
-            shadowOpacity: 0.08,
-            shadowRadius: 10,
+            shadowOffset: { width: 0, height: -6 },
+            shadowOpacity: 0.45,
+            shadowRadius: 12,
             elevation: 25,
             zIndex: 999,
           } : { display: 'none' },
@@ -83,7 +59,7 @@ function TabsNavigator() {
             alignItems: 'center',
             paddingTop: 8,
           },
-          tabBarActiveTintColor: colors.primaryGreen,
+          tabBarActiveTintColor: colors.primaryGreenBright,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarLabelStyle: styles.tabLabel,
         }}
@@ -173,10 +149,10 @@ function TabsNavigator() {
         />
 
         {/* Hidden Auth & Family Screens */}
-        <Tabs.Screen name="login" options={{ href: null }} />
-        <Tabs.Screen name="register-owner" options={{ href: null }} />
-        <Tabs.Screen name="register-family" options={{ href: null }} />
-        <Tabs.Screen name="family" options={{ href: null }} />
+        <Tabs.Screen name="login" options={{ href: null, tabBarItemStyle: { display: 'none' } }} />
+        <Tabs.Screen name="register-owner" options={{ href: null, tabBarItemStyle: { display: 'none' } }} />
+        <Tabs.Screen name="register-family" options={{ href: null, tabBarItemStyle: { display: 'none' } }} />
+        <Tabs.Screen name="family" options={{ tabBarItemStyle: { display: 'none' } }} />
       </Tabs>
 
       {/* Global Intruder Alert Modal with High-Priority Audio Alarm */}
@@ -190,6 +166,16 @@ function TabsNavigator() {
           router.push('/map');
         }}
       />
+
+      {/* Non-blocking Session Restoration Overlay (keeps Tabs mounted!) */}
+      {!authReady && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bgDeep, alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 2000 }]}>
+          <ActivityIndicator size="large" color={colors.primaryGreen} />
+          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
+            Starting VehicleGuard AI...
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -197,9 +183,36 @@ function TabsNavigator() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <TabsNavigator />
+      <AppErrorBoundary>
+        <TabsNavigator />
+      </AppErrorBoundary>
     </SafeAreaProvider>
   );
+}
+
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={{ flex: 1, backgroundColor: colors.bgApp, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Text style={{ fontSize: 16, fontWeight: '800', color: colors.crimson, marginBottom: 8 }}>
+            Startup Notice
+          </Text>
+          <Text style={{ fontSize: 12, color: colors.textSecondary, textAlign: 'center' }}>
+            {String(this.state.error?.message || this.state.error)}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 const styles = StyleSheet.create({
@@ -227,6 +240,6 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.primaryGreen,
+    backgroundColor: colors.primaryGreenBright,
   },
 });

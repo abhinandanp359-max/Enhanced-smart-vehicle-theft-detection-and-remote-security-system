@@ -177,10 +177,12 @@ function stripSensitiveUser(u) {
 }
 
 async function findUserByIdentifier(identifier) {
+  const raw = (identifier || '').toString().trim().toLowerCase();
   const email = normalizeEmail(identifier);
   const phone = normalizePhone(identifier);
   if (dbMode === 'mongodb') {
     const query = [];
+    if (raw) query.push({ username: raw });
     if (email && email.includes('@')) query.push({ email });
     if (phone && phone.length >= 6) query.push({ phone: new RegExp(`${phone}$`) });
     if (query.length === 0) return null;
@@ -189,6 +191,7 @@ async function findUserByIdentifier(identifier) {
   }
   return (
     memoryState.users.find((u) => {
+      if (raw && u.username && u.username.toLowerCase() === raw) return true;
       if (email && email.includes('@') && normalizeEmail(u.email) === email) return true;
       if (phone && phone.length >= 6 && normalizePhone(u.phone) === phone) return true;
       return false;
@@ -205,12 +208,14 @@ async function getUserById(userId) {
   return memoryState.users.find((u) => u.id === userId) || null;
 }
 
-async function createUser({ name, email, phone, password, role = 'owner' }) {
+async function createUser({ name, username, email, phone, password, role = 'owner' }) {
   const cleanEmail = normalizeEmail(email);
   const cleanPhone = (phone || '').toString().trim();
+  const cleanUsername = (username || '').toString().trim().toLowerCase();
   const userDoc = {
     id: generateId('usr'),
     name: (name || 'Vehicle User').trim(),
+    username: cleanUsername || undefined,
     email: cleanEmail || undefined,
     phone: cleanPhone || undefined,
     passwordHash: hashPassword(password),
@@ -226,6 +231,30 @@ async function createUser({ name, email, phone, password, role = 'owner' }) {
   memoryState.users.push(userDoc);
   persistLocalStore();
   return stripSensitiveUser(userDoc);
+}
+
+async function updateUserCredentials(userId, { name, username, email, phone, password }) {
+  if (!userId) return null;
+  const patch = {};
+  if (name) patch.name = String(name).trim();
+  if (username) patch.username = String(username).trim().toLowerCase();
+  if (email) patch.email = normalizeEmail(email);
+  if (phone) patch.phone = String(phone).trim();
+  if (password) patch.passwordHash = hashPassword(password);
+
+  if (dbMode === 'mongodb') {
+    const updated = await models.User.findOneAndUpdate(
+      { id: userId },
+      { $set: patch },
+      { new: true }
+    ).lean();
+    return stripSensitiveUser(updated);
+  }
+  const idx = memoryState.users.findIndex((u) => u.id === userId);
+  if (idx < 0) return null;
+  memoryState.users[idx] = { ...memoryState.users[idx], ...patch };
+  persistLocalStore();
+  return stripSensitiveUser(memoryState.users[idx]);
 }
 
 async function registerUserPushToken(userId, token) {
@@ -287,6 +316,9 @@ async function upsertVehicle(vehData) {
     ownerUserId: vehData.ownerUserId || existing?.ownerUserId || null,
     ownerName: vehData.ownerName || existing?.ownerName || 'Registered Owner',
     ownerPhone: vehData.ownerPhone || existing?.ownerPhone || '',
+    ownerUsername: vehData.ownerUsername !== undefined ? vehData.ownerUsername : existing?.ownerUsername || '',
+    ownerEmail: vehData.ownerEmail !== undefined ? vehData.ownerEmail : existing?.ownerEmail || '',
+    ownerLoginPassword: vehData.ownerLoginPassword !== undefined ? vehData.ownerLoginPassword : existing?.ownerLoginPassword || '',
     securityState: vehData.securityState || existing?.securityState || 'ARMED',
     alarmActive: vehData.alarmActive !== undefined ? vehData.alarmActive : Boolean(existing?.alarmActive),
     batteryLevel: vehData.batteryLevel || existing?.batteryLevel || '98%',
@@ -522,6 +554,25 @@ async function revokeInvite(inviteId) {
   return inv;
 }
 
+async function findInviteByCodeOrId(codeOrId) {
+  const clean = (codeOrId || '').toString().trim();
+  if (!clean) return null;
+  const now = Date.now();
+  if (dbMode === 'mongodb') {
+    const candidates = await models.FamilyInvite.find({
+      $or: [{ inviteCode: clean }, { id: clean }],
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    return candidates.find((inv) => new Date(inv.expiresAt).getTime() > now) || null;
+  }
+  return (
+    memoryState.familyInvites.find(
+      (inv) => (inv.inviteCode === clean || inv.id === clean) && new Date(inv.expiresAt).getTime() > now
+    ) || null
+  );
+}
+
 async function findMatchingInvite(inviteCode, contact) {
   const cleanCode = (inviteCode || '').toString().trim();
   const cleanEmail = normalizeEmail(contact);
@@ -663,6 +714,7 @@ module.exports = {
   findUserByIdentifier,
   getUserById,
   createUser,
+  updateUserCredentials,
   registerUserPushToken,
   findVehicleByIdOrPlate,
   getVehicleById,
@@ -678,6 +730,7 @@ module.exports = {
   createFamilyInvite,
   getPendingInvitesForVehicle,
   revokeInvite,
+  findInviteByCodeOrId,
   findMatchingInvite,
   markInviteAccepted,
   appendActivityLog,

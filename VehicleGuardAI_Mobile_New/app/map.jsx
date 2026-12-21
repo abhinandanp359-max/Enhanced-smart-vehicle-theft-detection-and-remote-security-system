@@ -45,26 +45,31 @@ export default function LiveMapScreen() {
             onPress={() => router.back()}
             activeOpacity={0.8}
           >
-            <Text style={styles.backBtnText}>‹ Dashboard</Text>
+            <VectorIcon name="chevron-left" size={16} color={colors.primaryGreenBright} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>SATELLITE RADAR TELEMETRY</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <VectorIcon name="location" size={16} color={colors.primaryGreenBright} />
+            <Text style={styles.headerTitle}>Live Map</Text>
+          </View>
           <TouchableOpacity
             style={styles.openNavBtn}
-            onPress={() => Linking.openURL(mapsUrl).catch(() => {})}
+            onPress={() => Linking.openURL(mapsUrl).catch(() => { })}
             activeOpacity={0.8}
           >
-            <Text style={styles.openNavText}>🌐 Maps</Text>
+            <Text style={styles.openNavText}>Directions ↗</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.locationSummaryRow}>
-          <LocationPin size="sm" color={alarmActive ? colors.statusAlert : colors.statusSafe} alarm={alarmActive} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.locationTitle} numberOfLines={1}>{locationName}</Text>
-            <Text style={styles.locationSub}>
-              LAT: {lat.toFixed(6)} • LNG: {lng.toFixed(6)} • SPEED: {gpsCoords?.speed || 0} km/h
+        <View style={styles.gpsStatusStrip}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: alarmActive ? colors.crimson : colors.primaryGreenBright }} />
+            <Text style={styles.gpsStripLabel}>
+              {alarmActive ? 'Breach Alert Active' : 'GPS Connected'}
             </Text>
           </View>
+          <Text style={styles.gpsStripMeta}>
+            SPEED: {gpsCoords?.speed || 0} km/h • {lat.toFixed(4)}, {lng.toFixed(4)}
+          </Text>
         </View>
       </View>
 
@@ -85,18 +90,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgApp,
   },
   headerBanner: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'web' ? 20 : 44,
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 0, 0, 0.08)',
+    borderBottomColor: colors.border,
     gap: 10,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 4,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -104,7 +109,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   backBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -112,7 +119,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   headerTitle: {
     fontSize: 12,
@@ -122,29 +129,36 @@ const styles = StyleSheet.create({
   },
   openNavBtn: {
     backgroundColor: colors.primaryGreenLight,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   openNavText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: colors.greenText,
+    fontWeight: '800',
+    color: colors.primaryGreenBright,
   },
-  locationSummaryRow: {
+  gpsStatusStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'space-between',
+    backgroundColor: colors.bgInput,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  locationTitle: {
-    fontSize: 14,
+  gpsStripLabel: {
+    fontSize: 12,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.primaryGreenBright,
   },
-  locationSub: {
+  gpsStripMeta: {
     fontSize: 11,
     color: colors.textSecondary,
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
-    marginTop: 2,
   },
 });

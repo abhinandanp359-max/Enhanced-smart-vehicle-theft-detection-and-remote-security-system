@@ -1216,6 +1216,9 @@
     setText('handoverPlateText', regInfo?.plate || 'REGISTERED');
     setText('handoverOwnerText', regInfo?.ownerName || 'Vehicle Owner');
     setText('handoverModelText', regInfo?.model || 'Registered Vehicle');
+    setText('handoverCredUser', regInfo?.username || regInfo?.ownerPhone || '-');
+    setText('handoverCredPhone', regInfo?.ownerPhone || '-');
+    setText('handoverCredPass', regInfo?.password || '-');
     const imgEl = document.getElementById('handoverVehImg');
     if (imgEl) imgEl.src = regInfo?.vehicleImage || '/car_suv.jpg';
 
@@ -1252,6 +1255,20 @@
     const el = document.getElementById(elementId);
     if (!el) return;
     navigator.clipboard?.writeText(el.textContent.trim()).then(() => {
+      if (btnEl) {
+        const orig = btnEl.textContent;
+        btnEl.textContent = 'Copied!';
+        setTimeout(() => { btnEl.textContent = orig; }, 1500);
+      }
+    }).catch(() => {});
+  };
+
+  window.copyHandoverCredentials = function copyHandoverCredentials(btnEl) {
+    const u = document.getElementById('handoverCredUser')?.textContent || '';
+    const ph = document.getElementById('handoverCredPhone')?.textContent || '';
+    const pw = document.getElementById('handoverCredPass')?.textContent || '';
+    const txt = `VehicleGuard AI App Login\nUsername: ${u}\nPhone: ${ph}\nPassword: ${pw}`;
+    navigator.clipboard?.writeText(txt).then(() => {
       if (btnEl) {
         const orig = btnEl.textContent;
         btnEl.textContent = 'Copied!';

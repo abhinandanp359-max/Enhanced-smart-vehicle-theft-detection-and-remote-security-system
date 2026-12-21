@@ -220,8 +220,8 @@ export default function VectorIcon({ name, size = 20, color = '#F9FAFB', style }
           />
           {/* Wheels */}
           <View style={{ flexDirection: 'row', width: s * 0.75, justifyContent: 'space-between', marginTop: -2 }}>
-            <View style={{ width: s * 0.2, height: s * 0.2, borderRadius: s * 0.1, backgroundColor: '#0B0F19', borderWidth: 1.5, borderColor: color }} />
-            <View style={{ width: s * 0.2, height: s * 0.2, borderRadius: s * 0.1, backgroundColor: '#0B0F19', borderWidth: 1.5, borderColor: color }} />
+            <View style={{ width: s * 0.2, height: s * 0.2, borderRadius: s * 0.1, backgroundColor: '#040B07', borderWidth: 1.5, borderColor: color }} />
+            <View style={{ width: s * 0.2, height: s * 0.2, borderRadius: s * 0.1, backgroundColor: '#040B07', borderWidth: 1.5, borderColor: color }} />
           </View>
         </View>
       );
@@ -334,6 +334,82 @@ export default function VectorIcon({ name, size = 20, color = '#F9FAFB', style }
               transform: [{ rotate: '45deg' }, { translateX: -1 }],
             }}
           />
+        </View>
+      );
+
+    case 'chevron-left':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View
+            style={{
+              width: s * 0.35,
+              height: s * 0.35,
+              borderLeftWidth: 2,
+              borderBottomWidth: 2,
+              borderColor: color,
+              transform: [{ rotate: '45deg' }, { translateX: 1 }],
+            }}
+          />
+        </View>
+      );
+
+    case 'user':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ width: s * 0.34, height: s * 0.34, borderRadius: s * 0.17, borderWidth: 1.8, borderColor: color, marginBottom: 2 }} />
+          <View style={{ width: s * 0.62, height: s * 0.28, borderTopLeftRadius: s * 0.31, borderTopRightRadius: s * 0.31, borderWidth: 1.8, borderColor: color, borderBottomWidth: 0 }} />
+        </View>
+      );
+
+    case 'mail':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ width: s * 0.82, height: s * 0.58, borderRadius: 3, borderWidth: 1.7, borderColor: color, alignItems: 'center', justifyContent: 'flex-start', overflow: 'hidden' }}>
+            <View style={{ width: s * 0.58, height: s * 0.58, borderRightWidth: 1.7, borderBottomWidth: 1.7, borderColor: color, transform: [{ rotate: '45deg' }, { translateY: -s * 0.28 }] }} />
+          </View>
+        </View>
+      );
+
+    case 'eye':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ width: s * 0.82, height: s * 0.48, borderRadius: s * 0.24, borderWidth: 1.7, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: s * 0.24, height: s * 0.24, borderRadius: s * 0.12, backgroundColor: color }} />
+          </View>
+        </View>
+      );
+
+    case 'eye-off':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ width: s * 0.82, height: s * 0.48, borderRadius: s * 0.24, borderWidth: 1.7, borderColor: color, alignItems: 'center', justifyContent: 'center', opacity: 0.7 }}>
+            <View style={{ width: s * 0.22, height: s * 0.22, borderRadius: s * 0.11, borderWidth: 1.5, borderColor: color }} />
+          </View>
+          <View style={{ position: 'absolute', width: s * 0.86, height: 1.8, backgroundColor: color, transform: [{ rotate: '-35deg' }] }} />
+        </View>
+      );
+
+    case 'arrow-right':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ width: s * 0.52, height: 2, backgroundColor: color }} />
+          <View style={{ position: 'absolute', right: s * 0.2, width: s * 0.3, height: s * 0.3, borderRightWidth: 2, borderTopWidth: 2, borderColor: color, transform: [{ rotate: '45deg' }] }} />
+        </View>
+      );
+
+    case 'users':
+      return (
+        <View style={[{ width: s, height: s, alignItems: 'center', justifyContent: 'center' }, style]}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+            <View style={{ alignItems: 'center' }}>
+              <View style={{ width: s * 0.24, height: s * 0.24, borderRadius: s * 0.12, backgroundColor: color, marginBottom: 1.5 }} />
+              <View style={{ width: s * 0.36, height: s * 0.22, borderTopLeftRadius: s * 0.18, borderTopRightRadius: s * 0.18, backgroundColor: color }} />
+            </View>
+            <View style={{ alignItems: 'center' }}>
+              <View style={{ width: s * 0.2, height: s * 0.2, borderRadius: s * 0.1, backgroundColor: color, opacity: 0.7, marginBottom: 1.5 }} />
+              <View style={{ width: s * 0.3, height: s * 0.18, borderTopLeftRadius: s * 0.15, borderTopRightRadius: s * 0.15, backgroundColor: color, opacity: 0.7 }} />
+            </View>
+          </View>
         </View>
       );
 

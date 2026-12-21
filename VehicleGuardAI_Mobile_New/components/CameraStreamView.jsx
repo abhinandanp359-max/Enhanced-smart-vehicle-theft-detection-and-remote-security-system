@@ -2,23 +2,45 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, Alert, Platform } from 'react-native';
 import { useIsFocused } from 'expo-router';
-import { colors } from '../utils/theme';
+import { colors, shadows } from '../utils/theme';
 import VectorIcon from './VectorIcon';
 import { captureEvidenceSnapshot, getCameraStatus, getLatestCameraUrl, getStreamUrl } from '../utils/api';
 import { useSocketClient } from '../hooks/useSocketClient';
 import { EVENTS } from '../utils/socketEvents';
 
-// Isolated zero-flicker frame renderer for native Android/iOS
-const LiveFrameView = React.memo(function LiveFrameView({ frameUri, style, resizeMode }) {
-  if (!frameUri) return null;
+// Double-buffered zero-flicker, zero-lag frame renderer for native Android/iOS
+const LiveFrameView = React.memo(function LiveFrameView({
+  slotUris,
+  frontIdx,
+  style,
+  resizeMode,
+  onSlotLoaded,
+}) {
+  if (!slotUris[0] && !slotUris[1]) return null;
+  const backIdx = frontIdx === 0 ? 1 : 0;
   return (
-    <Image
-      source={{ uri: frameUri }}
-      style={style}
-      resizeMode={resizeMode}
-      fadeDuration={0}
-      progressiveRenderingEnabled={false}
-    />
+    <View style={[style, { position: 'relative', overflow: 'hidden' }]}>
+      {Boolean(slotUris[frontIdx]) && (
+        <Image
+          source={{ uri: slotUris[frontIdx] }}
+          style={[StyleSheet.absoluteFillObject, { zIndex: 2, backgroundColor: '#040B07' }]}
+          resizeMode={resizeMode}
+          fadeDuration={0}
+          progressiveRenderingEnabled={false}
+        />
+      )}
+      {Boolean(slotUris[backIdx]) && slotUris[backIdx] !== slotUris[frontIdx] && (
+        <Image
+          source={{ uri: slotUris[backIdx] }}
+          style={[StyleSheet.absoluteFillObject, { zIndex: 1 }]}
+          resizeMode={resizeMode}
+          fadeDuration={0}
+          progressiveRenderingEnabled={false}
+          onLoad={() => onSlotLoaded && onSlotLoaded(backIdx)}
+          onError={() => onSlotLoaded && onSlotLoaded(backIdx)}
+        />
+      )}
+    </View>
   );
 });
 
@@ -38,10 +60,14 @@ export default function CameraStreamView({
   isFullScreen = false,
   onPress,
   onBack,
+  onEnterFullScreen,
+  securityMode,
+  onModeChange,
 }) {
   const isFocused = useIsFocused();
   const { socket, connected: socketConnected } = useSocketClient();
-  const [liveFrameBase64, setLiveFrameBase64] = useState(null);
+  const [slotUris, setSlotUris] = useState([null, null]);
+  const [frontIdx, setFrontIdx] = useState(0);
   const [streamStatus, setStreamStatus] = useState('standby'); // 'live' | 'standby' | 'reconnecting'
   const [capturing, setCapturing] = useState(false);
   const [lastCaptureMsg, setLastCaptureMsg] = useState('');
@@ -49,6 +75,60 @@ export default function CameraStreamView({
 
   const lastFrameTimeRef = useRef(0);
   const watchdogTimerRef = useRef(null);
+  const isDecodingRef = useRef(false);
+  const queuedUriRef = useRef(null);
+  const frontIdxRef = useRef(0);
+  const decodeUnlockTimerRef = useRef(null);
+
+  const pushNextFrame = React.useCallback((nextUri) => {
+    if (!nextUri) return;
+
+    // On Web, <img> MJPEG handles decoding natively; state only signals live/standby
+    if (Platform.OS === 'web') {
+      setSlotUris([nextUri, null]);
+      setStreamStatus('live');
+      return;
+    }
+
+    if (isDecodingRef.current) {
+      // Drop stale intermediate frame: only keep the freshest frame to guarantee zero lag
+      queuedUriRef.current = nextUri;
+      return;
+    }
+
+    isDecodingRef.current = true;
+    const targetBackIdx = frontIdxRef.current === 0 ? 1 : 0;
+
+    if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
+    decodeUnlockTimerRef.current = setTimeout(() => {
+      isDecodingRef.current = false;
+      if (queuedUriRef.current) {
+        const pending = queuedUriRef.current;
+        queuedUriRef.current = null;
+        pushNextFrame(pending);
+      }
+    }, 220);
+
+    setSlotUris((prev) => {
+      const updated = [...prev];
+      updated[targetBackIdx] = nextUri;
+      return updated;
+    });
+    setStreamStatus('live');
+  }, []);
+
+  const handleSlotLoaded = React.useCallback((loadedBackIdx) => {
+    if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
+    frontIdxRef.current = loadedBackIdx;
+    setFrontIdx(loadedBackIdx);
+    isDecodingRef.current = false;
+
+    if (queuedUriRef.current) {
+      const pending = queuedUriRef.current;
+      queuedUriRef.current = null;
+      pushNextFrame(pending);
+    }
+  }, [pushNextFrame]);
 
   // Real-Time Camera Stream Handler (only active when screen/tab is focused)
   useEffect(() => {
@@ -59,19 +139,18 @@ export default function CameraStreamView({
     const onFrame = (data) => {
       if (data?.image_base64) {
         const now = Date.now();
-        // Pace frame renders (~28 FPS max) without dropping live 20 FPS stream
-        if (now - lastFrameTimeRef.current < 30) {
+        if (now - lastFrameTimeRef.current < 45) {
           return;
         }
         lastFrameTimeRef.current = now;
-
-        setLiveFrameBase64(`data:image/jpeg;base64,${data.image_base64}`);
-        setStreamStatus('live');
+        pushNextFrame(`data:image/jpeg;base64,${data.image_base64}`);
 
         // Watchdog: If no frame arrives for 3.5s, cleanly transition to standby
         if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
         watchdogTimerRef.current = setTimeout(() => {
-          setLiveFrameBase64(null);
+          setSlotUris([null, null]);
+          queuedUriRef.current = null;
+          isDecodingRef.current = false;
           setStreamStatus('standby');
         }, 3500);
       }
@@ -93,8 +172,9 @@ export default function CameraStreamView({
       socket.off(EVENTS.CAMERA_FRAME, onFrame);
       socket.off('connect', onConnect);
       if (watchdogTimerRef.current) clearTimeout(watchdogTimerRef.current);
+      if (decodeUnlockTimerRef.current) clearTimeout(decodeUnlockTimerRef.current);
     };
-  }, [socket, isFocused]);
+  }, [socket, isFocused, pushNextFrame]);
 
   // Resilient Fallback Polling (only when focused and WebSocket silent > 2.0s)
   useEffect(() => {
@@ -109,30 +189,31 @@ export default function CameraStreamView({
         const camStatus = await getCameraStatus();
         if (camStatus?.connected && active) {
           const freshUrl = getLatestCameraUrl();
-          setLiveFrameBase64(freshUrl);
-          setStreamStatus('live');
+          pushNextFrame(freshUrl);
         } else if (active && Date.now() - lastFrameTimeRef.current >= 3500) {
           setStreamStatus('standby');
         }
-      } catch (e) {}
+      } catch (e) { }
     };
 
     pollOnce();
-    const interval = setInterval(pollOnce, 450);
+    const interval = setInterval(pollOnce, 650);
 
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, [isFocused]);
+  }, [isFocused, pushNextFrame]);
 
   const handleReconnect = () => {
     setStreamStatus('reconnecting');
+    isDecodingRef.current = false;
+    queuedUriRef.current = null;
     if (socket) {
       socket.emit('request_camera_frame');
     }
     setTimeout(() => {
-      if (!liveFrameBase64) {
+      if (!slotUris[0] && !slotUris[1]) {
         setStreamStatus('standby');
       }
     }, 2000);
@@ -151,7 +232,7 @@ export default function CameraStreamView({
     }
   };
 
-  const isLive = Boolean(liveFrameBase64) && streamStatus === 'live';
+  const isLive = Boolean(slotUris[0] || slotUris[1]) && streamStatus === 'live';
 
   // 1. Dashboard Mini Preview Mode
   if (isPreview) {
@@ -170,7 +251,9 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
-              frameUri={liveFrameBase64}
+              slotUris={slotUris}
+              frontIdx={frontIdx}
+              onSlotLoaded={handleSlotLoaded}
               style={styles.previewImage}
               resizeMode="cover"
             />
@@ -218,7 +301,9 @@ export default function CameraStreamView({
               />
             ) : (
               <LiveFrameView
-                frameUri={liveFrameBase64}
+                slotUris={slotUris}
+                frontIdx={frontIdx}
+                onSlotLoaded={handleSlotLoaded}
                 style={styles.fullScreenImage}
                 resizeMode={fitMode}
               />
@@ -319,7 +404,9 @@ export default function CameraStreamView({
             />
           ) : (
             <LiveFrameView
-              frameUri={liveFrameBase64}
+              slotUris={slotUris}
+              frontIdx={frontIdx}
+              onSlotLoaded={handleSlotLoaded}
               style={styles.fullImage}
               resizeMode="contain"
             />
@@ -345,49 +432,98 @@ export default function CameraStreamView({
         {/* Live HUD Watermark (shown only when live) */}
         {isLive && (
           <View style={styles.cctvWatermark}>
-            <Text style={styles.watermarkText}>CAM_01 • CABIN FRONT • LIVE</Text>
+            <Text style={styles.watermarkText}>● LIVE • CABIN FRONT</Text>
             <LiveHudClock style={styles.watermarkTimestamp} />
           </View>
         )}
+
+        {Boolean(onEnterFullScreen) && (
+          <TouchableOpacity
+            style={styles.videoExpandBtn}
+            onPress={onEnterFullScreen}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.videoExpandText}>[ ⛶ ]</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
-      {/* Camera Status & Controls */}
+      {/* 3 Quick Action Tiles matching Camera Monitoring UI */}
+      <View style={styles.camActionGrid}>
+        <TouchableOpacity style={styles.camActionTile} onPress={handleReconnect} activeOpacity={0.82}>
+          <VectorIcon name="refresh" size={20} color={colors.textPrimary} />
+          <Text style={styles.camActionText}>Reconnect</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.camActionTile}
+          onPress={() => onEnterFullScreen && onEnterFullScreen()}
+          activeOpacity={0.82}
+        >
+          <VectorIcon name="camera" size={20} color={colors.primaryGreenBright} />
+          <Text style={styles.camActionText}>Fullscreen</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.camActionTile, (!isLive || capturing) && { opacity: 0.5 }]}
+          onPress={handleCapture}
+          disabled={capturing || !isLive}
+          activeOpacity={0.82}
+        >
+          {capturing ? (
+            <ActivityIndicator size="small" color={colors.primaryGreenBright} />
+          ) : (
+            <VectorIcon name="camera" size={20} color={colors.textPrimary} />
+          )}
+          <Text style={styles.camActionText}>Capture</Text>
+        </TouchableOpacity>
+      </View>
+
+      {Boolean(lastCaptureMsg) && (
+        <View style={styles.feedbackBanner}>
+          <Text style={styles.feedbackText}>✓ {lastCaptureMsg}</Text>
+        </View>
+      )}
+
+      {/* Camera Stream Status Bar Card */}
       <View style={styles.controlsCard}>
         <View style={styles.statusRow}>
           <View style={styles.statusGroup}>
             <View style={[styles.statusDotLg, { backgroundColor: isLive ? colors.statusSafe : colors.statusWarning }]} />
             <View>
-              <Text style={styles.statusTitle}>
-                {isLive ? 'CABIN SENSOR ONLINE' : 'SENSOR STANDBY'}
-              </Text>
+              <Text style={styles.statusTitle}>Camera Stream Status</Text>
               <Text style={styles.statusSub}>
-                {isLive ? `Active stream at ${fps || 15} FPS (Direct Stream Pipe)` : 'Waiting for AI Engine live capture'}
+                {isLive ? `Streaming at 720p • ${fps || 15} FPS` : 'Standby • Start AI Engine for live feed'}
               </Text>
             </View>
           </View>
-        </View>
-
-        {Boolean(lastCaptureMsg) && (
-          <View style={styles.feedbackBanner}>
-            <Text style={styles.feedbackText}>{lastCaptureMsg}</Text>
+          <View style={styles.signalBarsRow}>
+            {[10, 14, 18, 22, 26].map((h, idx) => (
+              <View
+                key={h}
+                style={[
+                  styles.signalBar,
+                  { height: h, backgroundColor: isLive || idx < 2 ? colors.primaryGreenBright : '#1F3A2B' },
+                ]}
+              />
+            ))}
           </View>
-        )}
+        </View>
+      </View>
 
-        <TouchableOpacity
-          style={styles.captureBtn}
-          onPress={handleCapture}
-          disabled={capturing || !isLive}
-          activeOpacity={0.8}
-        >
-          {capturing ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <>
-              <VectorIcon name="camera" size={18} color="#FFFFFF" />
-              <Text style={styles.captureBtnText}>CAPTURE MANUAL SNAPSHOT</Text>
-            </>
-          )}
-        </TouchableOpacity>
+      {/* Surveillance Protection Banner */}
+      <View style={styles.surveillanceBanner}>
+        <View style={styles.surveillanceIcon}>
+          <VectorIcon name="shield" size={20} color={colors.primaryGreenBright} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.surveillanceTitle}>
+            {isLive ? 'Your vehicle is under surveillance' : 'Cabin camera monitoring ready'}
+          </Text>
+          <Text style={styles.surveillanceSub}>
+            {isLive ? 'Live monitoring active • AI theft defense armed' : 'Tap Reconnect or start AI Engine'}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -399,9 +535,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#040B07',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -417,12 +553,12 @@ const styles = StyleSheet.create({
   standbyText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#94A3B8',
+    color: colors.textPrimary,
     marginTop: 4,
   },
   standbySub: {
     fontSize: 10,
-    color: '#64748B',
+    color: colors.textMuted,
     textAlign: 'center',
   },
   previewStatusRow: {
@@ -439,17 +575,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
   },
   indicatorOnline: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderColor: '#E5E7EB',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
+    borderColor: colors.borderStrong,
   },
   indicatorStandby: {
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(11, 26, 18, 0.9)',
+    borderColor: colors.border,
   },
   statusDot: {
     width: 6,
@@ -463,17 +599,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   expandTag: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
   },
   expandTagText: {
     fontSize: 9,
     fontWeight: '800',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     letterSpacing: 0.8,
   },
   fullContainer: {
@@ -481,11 +617,11 @@ const styles = StyleSheet.create({
   },
   videoBox: {
     height: 250,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#040B07',
     borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
@@ -503,12 +639,12 @@ const styles = StyleSheet.create({
   disconnectedTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#E2E8F0',
+    color: colors.textPrimary,
     marginTop: 4,
   },
   disconnectedSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 16,
     maxWidth: 320,
@@ -517,9 +653,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: colors.primaryGreenLight,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: colors.borderStrong,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
@@ -527,8 +663,8 @@ const styles = StyleSheet.create({
   },
   reconnectBtnText: {
     fontSize: 11,
-    fontWeight: '700',
-    color: colors.primaryGreen,
+    fontWeight: '800',
+    color: colors.primaryGreenBright,
   },
   cctvWatermark: {
     position: 'absolute',
@@ -537,36 +673,34 @@ const styles = StyleSheet.create({
     right: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(4, 11, 7, 0.78)',
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: 8,
   },
   watermarkText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#00E676',
+    color: '#2DF895',
     letterSpacing: 0.8,
     fontFamily: 'monospace',
   },
   watermarkTimestamp: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F9FAFB',
     fontFamily: 'monospace',
   },
   controlsCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     gap: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    ...shadows.card,
   },
   statusRow: {
     flexDirection: 'row',
@@ -599,32 +733,105 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(19, 111, 72, 0.2)',
+    borderColor: colors.borderStrong,
   },
   feedbackText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     textAlign: 'center',
+  },
+  videoExpandBtn: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    backgroundColor: 'rgba(4, 11, 7, 0.85)',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  videoExpandText: {
+    color: colors.primaryGreenBright,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  camActionGrid: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  camActionTile: {
+    flex: 1,
+    backgroundColor: colors.bgCard,
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...shadows.card,
+  },
+  camActionText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  signalBarsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  signalBar: {
+    width: 5,
+    borderRadius: 2.5,
+  },
+  surveillanceBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#071A11',
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    ...shadows.glowGreen,
+  },
+  surveillanceIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.primaryGreenLight,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  surveillanceTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.primaryGreenBright,
+  },
+  surveillanceSub: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
   captureBtn: {
     backgroundColor: colors.primaryGreen,
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: colors.primaryGreen,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+    ...shadows.glowGreen,
   },
   captureBtnText: {
     fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '900',
+    color: '#03120B',
     letterSpacing: 0.6,
   },
   // Fullscreen Immersive CCTV Styles
@@ -708,17 +915,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    backgroundColor: 'rgba(11, 26, 18, 0.88)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: colors.borderStrong,
   },
   floatingBackText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#F9FAFB',
   },
   floatingLiveBadge: {
     flexDirection: 'row',
@@ -730,12 +937,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   badgeLive: {
-    backgroundColor: 'rgba(6, 78, 59, 0.85)',
-    borderColor: 'rgba(16, 185, 129, 0.4)',
+    backgroundColor: 'rgba(11, 26, 18, 0.9)',
+    borderColor: colors.primaryGreenBright,
   },
   badgeStandby: {
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: 'rgba(11, 26, 18, 0.85)',
+    borderColor: colors.border,
   },
   floatingDot: {
     width: 7,
@@ -745,21 +952,21 @@ const styles = StyleSheet.create({
   floatingLiveText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: '#F9FAFB',
     letterSpacing: 0.8,
   },
   floatingFitBtn: {
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    backgroundColor: 'rgba(11, 26, 18, 0.88)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: colors.borderStrong,
   },
   floatingFitText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#2DF895',
     letterSpacing: 0.8,
   },
   floatingBottomBar: {
@@ -770,12 +977,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: 'rgba(6, 17, 11, 0.92)',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: colors.borderStrong,
     zIndex: 30,
   },
   bottomMetaCol: {
@@ -799,7 +1006,7 @@ const styles = StyleSheet.create({
   hudTimestamp: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#10B981',
+    color: '#2DF895',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
     marginTop: 2,
   },
@@ -811,16 +1018,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    ...shadows.glowGreen,
   },
   floatingCaptureText: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '900',
+    color: '#03120B',
     letterSpacing: 0.6,
   },
   btnDisabled: {

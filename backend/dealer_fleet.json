@@ -1,5 +1,27 @@
 [
   {
+    "id": "VEH_7081",
+    "plate": "KL-14-MG-2030",
+    "model": "Modern Luxury SUV",
+    "name": "Modern Luxury SUV",
+    "ownerName": "abhi",
+    "ownerPhone": "7584563200",
+    "ownerUsername": "abhi@123gmail.com",
+    "ownerEmail": "abhi@123gmail.com",
+    "ownerLoginPassword": "abhi@123",
+    "securityState": "ARMED",
+    "alarmActive": false,
+    "batteryLevel": "98%",
+    "biometricStatus": "VERIFIED_KEYHOLDER",
+    "location": "Solapur-Mangalore Highway Corridor, Moodabidri",
+    "latitude": 13.044266,
+    "longitude": 74.97795,
+    "immobilized": false,
+    "photo": "auth_face_KL_14_MG_2030_1797694877081.jpg",
+    "vehicleImage": "/car_suv.jpg",
+    "registeredAt": "2026-12-19T15:41:17.083Z"
+  },
+  {
     "id": "VEH_6260",
     "plate": "KL-14-MG-2029",
     "model": "Modern Luxury SUV",

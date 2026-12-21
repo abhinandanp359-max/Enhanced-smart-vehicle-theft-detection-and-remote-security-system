@@ -26,5 +26,17 @@
     "status": "ACTIVE_VERIFIED",
     "matchConfidence": "99.2%",
     "photo": "auth_face_KL_14_MG_2029_1797657076260.jpg"
+  },
+  {
+    "id": "auth_VEH_7081",
+    "name": "abhi",
+    "role": "Registered Owner",
+    "phone": "7584563200",
+    "vehicleId": "VEH_7081",
+    "plate": "KL-14-MG-2030",
+    "enrolledAt": "2026-12-19T15:41:17.672Z",
+    "status": "ACTIVE_VERIFIED",
+    "matchConfidence": "99.2%",
+    "photo": "auth_face_KL_14_MG_2030_1797694877081.jpg"
   }
 ]

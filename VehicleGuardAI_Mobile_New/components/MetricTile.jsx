@@ -1,37 +1,45 @@
 // components/MetricTile.jsx
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { colors } from '../utils/theme';
+import { colors, shadows } from '../utils/theme';
 import VectorIcon from './VectorIcon';
 
 export default function MetricTile({ icon, label, value, status = 'safe', onPress }) {
   const statusColor = {
-    safe: colors.primaryGreen,
+    safe: colors.primaryGreenBright,
     alert: colors.crimson,
     warning: colors.amber,
-    info: colors.cyan,
+    info: colors.primaryGreenBright,
     muted: colors.textSecondary,
-  }[status] || colors.primaryGreen;
+  }[status] || colors.primaryGreenBright;
 
   const statusBg = {
     safe: colors.cyanLight,
     alert: colors.crimsonLight,
     warning: colors.amberLight,
     info: colors.cyanLight,
-    muted: '#F3F4F6',
+    muted: 'rgba(156, 163, 175, 0.12)',
   }[status] || colors.cyanLight;
+
+  const borderGlow = {
+    safe: colors.border,
+    alert: colors.crimsonBorder,
+    warning: colors.amberBorder,
+    info: colors.border,
+    muted: 'rgba(156, 163, 175, 0.18)',
+  }[status] || colors.border;
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { borderColor: borderGlow }]}
       onPress={onPress}
       activeOpacity={onPress ? 0.75 : 1}
       disabled={!onPress}
     >
-      <View style={[styles.iconWrap, { backgroundColor: statusBg }]}>
+      <View style={[styles.iconWrap, { backgroundColor: statusBg, borderColor: borderGlow }]}>
         <VectorIcon name={icon} size={16} color={statusColor} />
       </View>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} numberOfLines={1}>{label}</Text>
       <View style={styles.statusRow}>
         <View style={[styles.statusMiniDot, { backgroundColor: statusColor }]} />
         <Text style={[styles.value, { color: statusColor }]} numberOfLines={1}>
@@ -45,47 +53,47 @@ export default function MetricTile({ icon, label, value, status = 'safe', onPres
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 14,
+    minWidth: 74,
+    backgroundColor: colors.bgCard,
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 6,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
+    alignItems: 'center',
     gap: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
+    ...shadows.card,
   },
   iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
   },
   label: {
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: '700',
     color: colors.textSecondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    textAlign: 'center',
+    letterSpacing: 0.2,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
+    justifyContent: 'center',
+    gap: 4,
   },
   statusMiniDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
   },
   value: {
-    fontSize: 13,
+    fontSize: 10,
     fontWeight: '800',
+    textAlign: 'center',
   },
 });

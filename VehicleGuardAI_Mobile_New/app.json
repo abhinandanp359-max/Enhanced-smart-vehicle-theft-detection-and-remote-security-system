@@ -11,9 +11,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#0A1410"
     },
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F4F6F8",
-    "primaryColor": "#136F48",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#040B07",
+    "primaryColor": "#10B981",
     "platforms": [
       "android",
       "ios",
@@ -25,7 +25,6 @@
     },
     "android": {
       "package": "com.vehicleguard.ai",
-      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -49,6 +48,7 @@
     },
     "plugins": [
       "expo-router",
+      "./withCleartextTraffic",
       [
         "expo-notifications",
         {

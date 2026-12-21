@@ -58,5 +58,17 @@
     "trainedAt": "2026-11-18T09:45:21.899Z",
     "templateCount": 2,
     "source": "auto_synced_photo"
+  },
+  {
+    "modelId": "veh_VEH_7081",
+    "ownerName": "abhi",
+    "plate": "KL-14-MG-2030",
+    "vehicleId": "VEH_7081",
+    "vehicleModel": "Modern Luxury SUV",
+    "role": "Registered Owner",
+    "photo": "auth_face_KL_14_MG_2030_1797694877081.jpg",
+    "trainedAt": "2026-12-19T15:41:17.083Z",
+    "templateCount": 2,
+    "source": "auto_synced_photo"
   }
 ]

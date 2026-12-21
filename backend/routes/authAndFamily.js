@@ -334,26 +334,47 @@ function createAuthAndFamilyRouter({ io, getDealerFleet, addVehicleToFleet, getS
     }
   });
 
-  // 6. Complete Family Member Registration (Verifies Invite + Sets Individual Password)
+  // 6. Complete Family Member Registration (Verifies Invite + Sets Password or Quick-Joins with Code)
   router.post('/auth/register-family', async (req, res) => {
     try {
       const { contact, email, phone, inviteCode, password, name } = req.body || {};
       const loginContact = (contact || email || phone || '').trim();
-      if (!loginContact || !inviteCode || !password) {
-        return res.status(400).json({ error: 'Contact, invite code, and password are required.' });
+      const cleanCode = String(inviteCode || '').trim();
+      const effectivePassword = (password && String(password).trim()) ? String(password).trim() : cleanCode;
+
+      if (!loginContact || !cleanCode) {
+        return res.status(400).json({ error: 'Invited email/phone and 6-digit invite code are required.' });
       }
-      if (String(password).length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      if (effectivePassword.length < 6) {
+        return res.status(400).json({ error: 'Password or invite code must be at least 6 characters.' });
       }
 
-      const invite = await store.findMatchingInvite(inviteCode, loginContact);
+      let invite = await store.findMatchingInvite(cleanCode, loginContact);
       if (!invite) {
+        // Also allow direct sign-in if the exact same user already activated this invite code previously
+        const anyInvite = await store.findInviteByCodeOrId(cleanCode);
+        const existingUser = await store.findUserByIdentifier(loginContact);
+        if (
+          anyInvite &&
+          anyInvite.status === 'accepted' &&
+          existingUser &&
+          anyInvite.acceptedUserId === existingUser.id &&
+          store.verifyPassword(effectivePassword, existingUser.passwordHash)
+        ) {
+          const safeUser = { ...existingUser };
+          delete safeUser.passwordHash;
+          delete safeUser._id;
+          delete safeUser.__v;
+          const vehicles = await store.getUserVehicleList(existingUser.id);
+          const token = signUserToken(safeUser);
+          return res.json({ success: true, token, user: safeUser, vehicles });
+        }
         return res.status(404).json({ error: 'Invalid, mismatched, or expired invitation code.' });
       }
 
       let user = await store.findUserByIdentifier(loginContact);
       if (user) {
-        if (!store.verifyPassword(password, user.passwordHash)) {
+        if (!store.verifyPassword(effectivePassword, user.passwordHash)) {
           return res.status(409).json({
             error: 'An account already exists for this email/phone. Enter your existing password to link this vehicle.',
           });
@@ -366,7 +387,7 @@ function createAuthAndFamilyRouter({ io, getDealerFleet, addVehicleToFleet, getS
           name: (name || invite.name || 'Family Member').trim(),
           email: invite.email || (loginContact.includes('@') ? loginContact : ''),
           phone: invite.phone || (!loginContact.includes('@') ? loginContact : ''),
-          password,
+          password: effectivePassword,
           role: 'family',
         });
       }

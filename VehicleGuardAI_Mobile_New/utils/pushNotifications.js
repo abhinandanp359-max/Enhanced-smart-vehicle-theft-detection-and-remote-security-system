@@ -1,26 +1,47 @@
 // utils/pushNotifications.js
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { registerPushToken } from './api';
 
-try {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-    }),
-  });
-} catch (e) {}
+let handlerConfigured = false;
 
 export async function registerForPushNotificationsAsync() {
   if (Platform.OS === 'web') {
     return null;
   }
 
+  // Expo Go (SDK 53+) omits remote notification native modules; standalone/dev builds support them.
+  // Check Expo execution environment AND probe native module availability BEFORE requiring
+  // 'expo-notifications', because requiring it directly triggers Metro RedBox when missing.
+  const execEnv = String(Constants?.executionEnvironment || '').toLowerCase();
+  const ownership = String(Constants?.appOwnership || '').toLowerCase();
+  if (ownership === 'expo' || execEnv === 'storeclient' || execEnv === 'store_client') {
+    return null;
+  }
+
   try {
+    const { requireOptionalNativeModule } = require('expo-modules-core');
+    if (
+      typeof requireOptionalNativeModule === 'function' &&
+      !requireOptionalNativeModule('ExpoTopicSubscriptionModule')
+    ) {
+      return null;
+    }
+
+    const Notifications = require('expo-notifications');
+    const Device = require('expo-device');
+
+    if (!handlerConfigured && Notifications?.setNotificationHandler) {
+      handlerConfigured = true;
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+        }),
+      });
+    }
+
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('security_alerts', {
         name: 'VehicleGuard Security Alerts',

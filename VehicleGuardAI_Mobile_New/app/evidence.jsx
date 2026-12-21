@@ -55,7 +55,7 @@ export default function EvidenceVaultScreen() {
     try {
       await acknowledgeIncident(id);
       fetchIncidents();
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const filteredList = incidents.filter((item) => {
@@ -169,7 +169,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   backBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   headerTitle: {
     fontSize: 12,
@@ -210,7 +212,7 @@ const styles = StyleSheet.create({
   },
   filterBtnActive: {
     backgroundColor: colors.primaryGreenLight,
-    borderColor: '#A7F3D0',
+    borderColor: colors.statusSafeBorder,
     borderWidth: 1,
   },
   filterText: {

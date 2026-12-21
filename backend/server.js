@@ -431,9 +431,9 @@ app.post('/api/camera/frame', (req, res) => {
         timestamp: Date.now(),
       };
 
-      // Broadcast live base64 frame to mobile app via volatile WebSocket (~25 FPS max, drops stale frames to prevent lag)
+      // Broadcast live base64 frame to connected clients via volatile WebSocket (~18 FPS cap, skips work if no clients)
       const now = Date.now();
-      if (now - lastSocketPushTime >= 40) {
+      if (io.engine.clientsCount > 0 && now - lastSocketPushTime >= 55) {
         lastSocketPushTime = now;
         const base64Data = frameBuf.toString('base64');
         io.volatile.emit('camera_frame', {
@@ -881,6 +881,86 @@ function getLanIp() {
   return '127.0.0.1';
 }
 
+async function renderFamilyJoinPage(req, res) {
+  const esc = (s) =>
+    String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  let contact = String(req.query.contact || '').trim();
+  let code = String(req.params.codeOrId || req.query.code || '').trim();
+  let plate = String(req.query.plate || 'Vehicle').trim();
+  let owner = String(req.query.owner || 'Vehicle Owner').trim();
+
+  if (code) {
+    try {
+      const inv = await store.findInviteByCodeOrId(code);
+      if (inv) {
+        code = inv.inviteCode || code;
+        contact = contact || inv.email || inv.phone || '';
+        const veh = await store.getVehicleById(inv.vehicleId);
+        if (veh) {
+          plate = veh.plate || plate;
+          owner = veh.ownerName || owner;
+        }
+      }
+    } catch (e) {}
+  }
+
+  const lanIp = getLanIp();
+  const params = `contact=${encodeURIComponent(contact)}&code=${encodeURIComponent(code)}`;
+  const appDeepLink = `vehicleguard://register-family?${params}`;
+  const expoLink = `exp://${lanIp}:8081/--/register-family?${params}`;
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VehicleGuard AI — Family Invitation</title>
+<style>
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#07130d; color:#f9fafb; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; box-sizing:border-box; }
+  .card { width:100%; max-width:440px; background:#0d1f16; border:1px solid rgba(45,248,149,0.28); border-radius:20px; padding:26px; box-shadow:0 24px 60px rgba(0,0,0,0.55); }
+  .badge { display:inline-block; font-size:11px; font-weight:800; letter-spacing:1px; color:#2df895; background:rgba(45,248,149,0.12); padding:5px 10px; border-radius:999px; }
+  h1 { font-size:22px; margin:12px 0 6px; }
+  p { font-size:13px; color:#9ca3af; line-height:1.5; margin:0 0 18px; }
+  .box { background:#06100b; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .lbl { font-size:10px; font-weight:800; letter-spacing:0.8px; color:#9ca3af; margin-bottom:4px; }
+  .val { font-size:15px; font-weight:700; color:#fff; word-break:break-all; }
+  .code { font-size:30px; font-weight:900; letter-spacing:6px; color:#2df895; font-family:monospace; }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; border:none; border-radius:12px; padding:14px; font-size:14px; font-weight:800; cursor:pointer; box-sizing:border-box; margin-top:10px; }
+  .btn-primary { background:#136f48; color:#ffffff; }
+  .btn-secondary { background:rgba(255,255,255,0.08); color:#e5e7eb; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">VEHICLEGUARD AI • FAMILY ACCESS</span>
+    <h1>You're Invited</h1>
+    <p><strong>${esc(owner)}</strong> invited you to share access for <strong>${esc(plate)}</strong>.</p>
+    <div class="box">
+      <div class="lbl">USERNAME / INVITED CONTACT</div>
+      <div class="val">${esc(contact || 'Use your invited email or phone')}</div>
+    </div>
+    <div class="box" style="text-align:center;">
+      <div class="lbl">6-DIGIT INVITATION CODE</div>
+      <div class="code">${esc(code || '------')}</div>
+    </div>
+    <a class="btn btn-primary" href="${esc(appDeepLink)}">Open VehicleGuard App (Activate Login)</a>
+    <a class="btn btn-secondary" href="${esc(expoLink)}">Open in Expo Go</a>
+    <button class="btn btn-secondary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}').then(()=>{this.textContent='Code Copied!'})">Copy 6-Digit Code</button>
+  </div>
+</body>
+</html>`);
+}
+
+app.get('/join/:codeOrId', renderFamilyJoinPage);
+app.get('/join', renderFamilyJoinPage);
+
 app.get('/api/mobile/qr', (req, res) => {
   try {
     const lanIp = getLanIp();
@@ -972,20 +1052,39 @@ let bioStdoutBuf = '';
 let bioReqCounter = 0;
 const bioPendingReqs = new Map();
 
+let bioWorkerDisabled = false;
+let bioFailStreak = 0;
+
 function startBiometricWorker() {
-  if (bioWorker) return;
+  if (bioWorker || bioWorkerDisabled) return;
   const projectRoot = path.join(__dirname, '..');
   const scriptPath = path.join(projectRoot, 'ai_engine', 'web_biometric_service.py');
   if (!fs.existsSync(scriptPath)) {
-    console.warn('[BiometricWorker] Script not found:', scriptPath);
+    bioWorkerDisabled = true;
+    console.warn('[BiometricWorker] Cloud/Backend-only mode (Python script not present):', scriptPath);
     return;
   }
 
   bioWorkerReady = false;
   bioStdoutBuf = '';
-  bioWorker = spawn('python', ['-u', scriptPath], {
-    cwd: projectRoot,
-    stdio: ['pipe', 'pipe', 'pipe']
+  try {
+    bioWorker = spawn('python', ['-u', scriptPath], {
+      cwd: projectRoot,
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+  } catch (spawnErr) {
+    bioWorkerDisabled = true;
+    console.warn('[BiometricWorker] Disabled (Python unavailable):', spawnErr.message);
+    return;
+  }
+
+  bioWorker.on('error', (err) => {
+    bioWorkerDisabled = true;
+    bioWorker = null;
+    bioWorkerReady = false;
+    console.warn('[BiometricWorker] Disabled (Python runtime unavailable):', err.message);
+    const waiters = bioReadyWaiters.splice(0);
+    waiters.forEach((w) => w.resolve(false));
   });
 
   bioWorker.stdout.on('data', (chunk) => {
@@ -999,6 +1098,7 @@ function startBiometricWorker() {
         const msg = JSON.parse(line);
         if (typeof msg.ready === 'boolean') {
           bioWorkerReady = msg.ready;
+          if (msg.ready) bioFailStreak = 0;
           console.log(`[BiometricWorker] Ready (${msg.modelCount || 0} trained face models loaded).`);
           const waiters = bioReadyWaiters.splice(0);
           waiters.forEach((w) => w.resolve(msg.ready));
@@ -1029,15 +1129,31 @@ function startBiometricWorker() {
     bioWorkerReady = false;
     for (const [id, pending] of bioPendingReqs.entries()) {
       clearTimeout(pending.timer);
-      pending.reject(new Error('Biometric worker restarted'));
+      pending.reject(new Error('Biometric worker unavailable'));
       bioPendingReqs.delete(id);
     }
-    setTimeout(startBiometricWorker, 1500);
+    bioFailStreak += 1;
+    if (bioFailStreak >= 3) {
+      bioWorkerDisabled = true;
+      console.warn('[BiometricWorker] Disabled after repeated exits (OpenCV/Python not active in this environment).');
+      const waiters = bioReadyWaiters.splice(0);
+      waiters.forEach((w) => w.resolve(false));
+      return;
+    }
+    if (!bioWorkerDisabled) {
+      setTimeout(startBiometricWorker, 2000);
+    }
   });
 }
 
 async function ensureBiometricWorkerReady(timeoutMs = 15000) {
+  if (bioWorkerDisabled) {
+    throw new Error('Biometric worker unavailable in cloud-only environment');
+  }
   if (!bioWorker) startBiometricWorker();
+  if (bioWorkerDisabled) {
+    throw new Error('Biometric worker unavailable in cloud-only environment');
+  }
   if (bioWorkerReady) return true;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -1046,7 +1162,8 @@ async function ensureBiometricWorkerReady(timeoutMs = 15000) {
     bioReadyWaiters.push({
       resolve: (ok) => {
         clearTimeout(timer);
-        resolve(ok);
+        if (!ok) reject(new Error('Biometric worker unavailable'));
+        else resolve(true);
       }
     });
   });
@@ -1196,8 +1313,10 @@ app.post('/api/ai-engine/start', requireAdminAuth, (req, res) => {
       return res.json({ success: true, alreadyRunning: true, pid: aiEngineProcess.pid });
     }
     const projectRoot = path.join(__dirname, '..');
-    const outStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stdout.log'), { flags: 'a' });
-    const errStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stderr.log'), { flags: 'a' });
+    const outStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stdout.log'), { flags: 'w' });
+    const errStream = fs.createWriteStream(path.join(projectRoot, 'ai_engine_stderr.log'), { flags: 'w' });
+    outStream.on('error', () => {});
+    errStream.on('error', () => {});
 
     aiEngineProcess = spawn('python', ['-u', '-m', 'ai_engine.main'], {
       cwd: projectRoot,
@@ -1208,8 +1327,17 @@ app.post('/api/ai-engine/start', requireAdminAuth, (req, res) => {
     aiEngineProcess.stdout.pipe(outStream);
     aiEngineProcess.stderr.pipe(errStream);
 
+    aiEngineProcess.on('error', (err) => {
+      console.warn('[AI Engine Launcher] Spawn error:', err.message);
+      try { outStream.end(); errStream.end(); } catch (e) {}
+      aiEngineProcess = null;
+      latestCameraFrame = null;
+      io.emit('ai_engine_status', { running: false });
+    });
+
     aiEngineProcess.on('exit', (code) => {
       console.log(`[AI Engine Launcher] OpenCV AI Engine exited with code ${code}.`);
+      try { outStream.end(); errStream.end(); } catch (e) {}
       aiEngineProcess = null;
       latestCameraFrame = null;
       io.emit('ai_engine_status', { running: false });
@@ -1389,14 +1517,36 @@ function normalizePhone(ph) {
   return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 
-app.get('/api/dealer/fleet', requireAdminAuth, (req, res) => {
+app.get('/api/dealer/fleet', requireAdminAuth, async (req, res) => {
   if (dealerFleet.length > 0) {
     dealerFleet[0].securityState = securityState;
     dealerFleet[0].alarmActive = alarmActive;
     dealerFleet[0].latitude = currentCoords.latitude || currentCoords.lat;
     dealerFleet[0].longitude = currentCoords.longitude || currentCoords.lng;
   }
-  res.json(dealerFleet);
+  try {
+    const storeVehicles = await store.listAllVehicles();
+    const enriched = await Promise.all(
+      dealerFleet.map(async (v) => {
+        const sv = storeVehicles.find(
+          (x) => x.id === v.id || store.normalizePlate(x.plate) === store.normalizePlate(v.plate)
+        );
+        const ownerUser = sv?.ownerUserId
+          ? await store.getUserById(sv.ownerUserId)
+          : await store.findUserByIdentifier(v.ownerUsername || v.ownerEmail || v.ownerPhone);
+        return {
+          ...v,
+          ownerUsername: v.ownerUsername || sv?.ownerUsername || ownerUser?.username || '',
+          ownerEmail: v.ownerEmail || sv?.ownerEmail || ownerUser?.email || '',
+          ownerLoginPassword: v.ownerLoginPassword || sv?.ownerLoginPassword || '',
+          hasAppAccount: Boolean(ownerUser || sv?.ownerUserId),
+        };
+      })
+    );
+    return res.json(enriched);
+  } catch (e) {
+    return res.json(dealerFleet);
+  }
 });
 
 // Real-Time Uniqueness Verification Endpoint
@@ -1430,17 +1580,38 @@ app.get('/api/dealer/check-unique', requireAdminAuth, (req, res) => {
   res.json({ unique: true });
 });
 
-// Full Registration & Onboarding Pipeline (Vehicle Number + Owner Name + Mobile Number -> Biometrics)
+// Full Registration & Onboarding Pipeline (Vehicle Number + Owner Name + Mobile Number + App Credentials -> Biometrics)
 app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
   try {
-    const { vehicleNumber, ownerName, ownerPhone, vehicleModel, vehicleName, vehicleImage, image_base64, poses } = req.body;
+    const {
+      vehicleNumber,
+      ownerName,
+      ownerPhone,
+      ownerUsername,
+      ownerEmail,
+      ownerPassword,
+      vehicleModel,
+      vehicleName,
+      vehicleImage,
+      image_base64,
+      poses,
+    } = req.body;
     if (!vehicleNumber || !ownerName || !ownerPhone) {
       return res.status(400).json({ error: 'Vehicle number, owner name, and owner mobile number are required.' });
+    }
+    if (ownerPassword && String(ownerPassword).length < 6) {
+      return res.status(400).json({ error: 'Owner login password must be at least 6 characters.' });
     }
 
     const cleanPlate = vehicleNumber.trim().toUpperCase();
     const cleanPhone = ownerPhone.trim();
     const cleanOwner = ownerName.trim();
+    const cleanEmail = (ownerEmail || (ownerUsername && ownerUsername.includes('@') ? ownerUsername : '')).trim().toLowerCase();
+    const cleanUsername = (ownerUsername && !ownerUsername.includes('@')
+      ? ownerUsername
+      : (ownerUsername || cleanOwner.toLowerCase().replace(/[^a-z0-9]+/g, '') + '_' + cleanPlate.slice(-4).toLowerCase())
+    ).trim().toLowerCase();
+    const cleanPassword = ownerPassword ? String(ownerPassword) : '';
 
     const normPlate = normalizePlate(cleanPlate);
     const normPhone = normalizePhone(cleanPhone);
@@ -1463,6 +1634,17 @@ app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
         field: 'phone',
         error: `Registration already done for mobile number ${existingPhoneVeh.ownerPhone}. This number is already registered for vehicle ${existingPhoneVeh.plate} (${existingPhoneVeh.ownerName}). Each member can only register a unique vehicle.`
       });
+    }
+
+    if (cleanUsername) {
+      const existingUsernameUser = await store.findUserByIdentifier(cleanUsername);
+      if (existingUsernameUser && normalizePhone(existingUsernameUser.phone) !== normPhone) {
+        return res.status(409).json({
+          success: false,
+          field: 'username',
+          error: `Owner username "${cleanUsername}" is already taken by another account.`
+        });
+      }
     }
 
     const newVehId = `VEH_${Date.now().toString().slice(-4)}`;
@@ -1503,6 +1685,9 @@ app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
       name: resolvedName,
       ownerName: cleanOwner,
       ownerPhone: cleanPhone,
+      ownerUsername: cleanUsername,
+      ownerEmail: cleanEmail,
+      ownerLoginPassword: cleanPassword,
       securityState: 'ARMED',
       alarmActive: false,
       batteryLevel: '98%',
@@ -1518,12 +1703,39 @@ app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
 
     dealerFleet.unshift(newVehicle);
 
-    // Also persist into multi-user Vehicle store and auto-link matching Owner account by phone
+    // Persist into multi-user Vehicle store AND create/link Owner mobile app account automatically
+    let ownerCredentials = null;
     try {
-      const savedVeh = await store.upsertVehicle(newVehicle);
-      const ownerCandidate = await store.findUserByIdentifier(cleanPhone);
-      if (ownerCandidate && ownerCandidate.role === 'owner') {
-        await store.upsertVehicle({ ...savedVeh, ownerUserId: ownerCandidate.id });
+      let ownerCandidate =
+        (await store.findUserByIdentifier(cleanPhone)) ||
+        (cleanEmail ? await store.findUserByIdentifier(cleanEmail) : null) ||
+        (cleanUsername ? await store.findUserByIdentifier(cleanUsername) : null);
+
+      if (!ownerCandidate && cleanPassword) {
+        ownerCandidate = await store.createUser({
+          name: cleanOwner,
+          username: cleanUsername,
+          email: cleanEmail,
+          phone: cleanPhone,
+          password: cleanPassword,
+          role: 'owner',
+        });
+      } else if (ownerCandidate && cleanPassword) {
+        ownerCandidate = await store.updateUserCredentials(ownerCandidate.id, {
+          name: cleanOwner,
+          username: cleanUsername,
+          email: cleanEmail || ownerCandidate.email,
+          phone: cleanPhone,
+          password: cleanPassword,
+        });
+      }
+
+      const savedVeh = await store.upsertVehicle({
+        ...newVehicle,
+        ownerUserId: ownerCandidate?.id || null,
+      });
+
+      if (ownerCandidate) {
         await store.grantVehicleAccess({
           vehicleId: savedVeh.id,
           userId: ownerCandidate.id,
@@ -1532,6 +1744,12 @@ app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
           permissions: store.FULL_OWNER_PERMISSIONS,
           grantedBy: ownerCandidate.id,
         });
+        ownerCredentials = {
+          username: cleanUsername,
+          email: cleanEmail,
+          phone: cleanPhone,
+          password: cleanPassword || '(Existing account password)',
+        };
       }
     } catch (storeErr) {
       console.warn('[Store] Dealer vehicle sync warning:', storeErr.message);
@@ -1603,7 +1821,14 @@ app.post('/api/dealer/register-onboard', requireAdminAuth, async (req, res) => {
     io.emit('vehicle_profile_updated', vehicleProfile);
 
     console.log(`[Dealer Hub] New Vehicle & Owner Registered: ${cleanPlate} (${resolvedName} / ${cleanOwner})`);
-    res.status(201).json({ success: true, vehicle: newVehicle, driver: newDriver, profile: vehicleProfile, trainedModel: trainedModelInfo });
+    res.status(201).json({
+      success: true,
+      vehicle: newVehicle,
+      driver: newDriver,
+      profile: vehicleProfile,
+      trainedModel: trainedModelInfo,
+      ownerCredentials,
+    });
   } catch (err) {
     console.error('[Dealer Hub] Registration error:', err);
     res.status(500).json({ error: err.message });
@@ -1675,6 +1900,94 @@ app.post('/api/dealer/vehicle/:id/command', requireAdminAuth, (req, res) => {
 
   io.emit('dealer_fleet_updated', dealerFleet);
   res.json({ success: true, vehicle: veh });
+});
+
+// Set or Update Owner Mobile App Credentials for any Registered Vehicle
+app.post('/api/dealer/vehicle/:id/owner-credentials', requireAdminAuth, async (req, res) => {
+  try {
+    const veh = dealerFleet.find((v) => v.id === req.params.id);
+    if (!veh) return res.status(404).json({ error: 'Registered vehicle not found.' });
+
+    const { username, email, phone, password } = req.body || {};
+    if (!password || String(password).length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const cleanUsername = (username || veh.ownerUsername || `${(veh.ownerName || 'owner').toLowerCase().replace(/[^a-z0-9]+/g, '')}_${veh.plate.slice(-4).toLowerCase()}`)
+      .trim()
+      .toLowerCase();
+    const cleanEmail = (email || veh.ownerEmail || '').trim().toLowerCase();
+    const cleanPhone = (phone || veh.ownerPhone || '').trim();
+
+    // Check username conflict against another user
+    const existingByUsername = await store.findUserByIdentifier(cleanUsername);
+    const existingByPhone = cleanPhone ? await store.findUserByIdentifier(cleanPhone) : null;
+    if (existingByUsername && existingByPhone && existingByUsername.id !== existingByPhone.id) {
+      return res.status(409).json({ error: `Username "${cleanUsername}" is already used by another account.` });
+    }
+
+    const storeVeh = await store.findVehicleByIdOrPlate(veh.id, veh.plate);
+    let ownerUser =
+      (storeVeh?.ownerUserId ? await store.getUserById(storeVeh.ownerUserId) : null) ||
+      existingByUsername ||
+      existingByPhone ||
+      (cleanEmail ? await store.findUserByIdentifier(cleanEmail) : null);
+
+    if (ownerUser) {
+      ownerUser = await store.updateUserCredentials(ownerUser.id, {
+        name: veh.ownerName,
+        username: cleanUsername,
+        email: cleanEmail || ownerUser.email,
+        phone: cleanPhone || ownerUser.phone,
+        password: String(password),
+      });
+    } else {
+      ownerUser = await store.createUser({
+        name: veh.ownerName,
+        username: cleanUsername,
+        email: cleanEmail,
+        phone: cleanPhone,
+        password: String(password),
+        role: 'owner',
+      });
+    }
+
+    veh.ownerUsername = cleanUsername;
+    veh.ownerEmail = cleanEmail;
+    veh.ownerPhone = cleanPhone;
+    veh.ownerLoginPassword = String(password);
+
+    const savedVeh = await store.upsertVehicle({
+      ...veh,
+      ownerUserId: ownerUser.id,
+    });
+    await store.grantVehicleAccess({
+      vehicleId: savedVeh.id,
+      userId: ownerUser.id,
+      role: 'owner',
+      relationship: 'Owner',
+      permissions: store.FULL_OWNER_PERMISSIONS,
+      grantedBy: ownerUser.id,
+    });
+
+    try {
+      fs.writeFileSync(DEALER_FLEET_FILE, JSON.stringify(dealerFleet, null, 2));
+    } catch (e) {}
+    io.emit('dealer_fleet_updated', dealerFleet);
+
+    res.json({
+      success: true,
+      credentials: {
+        username: cleanUsername,
+        email: cleanEmail,
+        phone: cleanPhone,
+        password: String(password),
+      },
+      vehicle: { ...veh, hasAppAccount: true },
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 async function executeAuthorizedCommand(command, { vehicleId, vehicle, user, access } = {}) {

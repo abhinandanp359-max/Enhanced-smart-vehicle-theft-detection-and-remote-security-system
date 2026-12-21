@@ -85,7 +85,7 @@ export default function IncidentItemCard({ incident, onSelect, onAcknowledge }) 
       <View style={styles.footerRow}>
         <TouchableOpacity
           style={styles.mapsBtn}
-          onPress={() => Linking.openURL(mapsUrl).catch(() => {})}
+          onPress={() => Linking.openURL(mapsUrl).catch(() => { })}
           activeOpacity={0.8}
         >
           <VectorIcon name="location" size={13} color={colors.statusSafe} />
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
   },
   thumbnail: {
     width: '100%',
@@ -205,7 +205,9 @@ const styles = StyleSheet.create({
   },
   chip: {
     flexDirection: 'row',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 6,
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: colors.borderSubtle,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: 'rgba(6, 17, 11, 0.8)',
   },
   mapsBtn: {
     flexDirection: 'row',
@@ -251,10 +253,12 @@ const styles = StyleSheet.create({
   mapsBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   ackBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.primaryGreenLight,
+    borderWidth: 1,
+    borderColor: colors.statusSafeBorder,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 8,

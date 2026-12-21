@@ -12,6 +12,7 @@ env/
 # AI Evidence & Logs
 ai_engine/evidence/*.jpg
 ai_engine/evidence/*.mp4
+*.log
 runs/
 
 # Node / Frontend / Backend

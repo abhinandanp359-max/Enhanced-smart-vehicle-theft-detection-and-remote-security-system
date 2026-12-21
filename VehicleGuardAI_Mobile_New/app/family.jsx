@@ -25,6 +25,7 @@ import {
   updateFamilyMemberPermissions,
   removeFamilyMember,
   fetchFamilyActivity,
+  getBackendUrl,
 } from '../utils/api';
 
 const RELATIONSHIPS = ['Wife', 'Husband', 'Son', 'Daughter', 'Father', 'Mother', 'Brother', 'Sister', 'Driver'];
@@ -49,8 +50,12 @@ const DEFAULT_PERMS = {
   siren: false,
 };
 
-export default function FamilyAccessScreen() {
+export default function FamilyAccessScreen({ onClose } = {}) {
   const router = useRouter();
+  const handleBack = () => {
+    if (typeof onClose === 'function') onClose();
+    else router.back();
+  };
   const { activeVehicle, activeVehicleId, isOwner } = useVehicleSecurity();
 
   const [tab, setTab] = useState('members'); // 'members' | 'activity'
@@ -132,16 +137,23 @@ export default function FamilyAccessScreen() {
     }
   };
 
+  const buildInviteLink = (inv) => {
+    const code = inv?.inviteCode || '';
+    return `${getBackendUrl()}/join/${encodeURIComponent(code)}`;
+  };
+
   const handleShareInvite = async (inv) => {
     const contact = inv.email || inv.phone;
+    const joinLink = buildInviteLink(inv);
     const message =
       `You are invited to VehicleGuard AI for ${activeVehicle?.plate || 'our vehicle'} (${activeVehicle?.model || 'Vehicle'})!\n\n` +
-      `1. Open VehicleGuard AI App\n` +
-      `2. Tap "Join as Invited Family Member"\n` +
-      `3. Contact: ${contact}\n` +
-      `4. 6-Digit Invite Code: ${inv.inviteCode}`;
+      `Tap the invitation link below:\n\n` +
+      `${joinLink}\n\n` +
+      `Or open VehicleGuard App -> Join as Invited Family Member:\n` +
+      `Username (Email/Phone): ${contact}\n` +
+      `6-Digit Invite Code: ${inv.inviteCode}`;
     try {
-      await Share.share({ message });
+      await Share.share({ message, url: joinLink });
     } catch (e) {}
   };
 
@@ -195,7 +207,7 @@ export default function FamilyAccessScreen() {
         <Text style={styles.lockedSub}>
           Only the registered vehicle owner can invite family members, change permissions, or view audit history.
         </Text>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backBtn} onPress={handleBack}>
           <Text style={styles.backBtnText}>‹ Back to Dashboard</Text>
         </TouchableOpacity>
       </View>
@@ -210,7 +222,7 @@ export default function FamilyAccessScreen() {
     >
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backPill}>
+        <TouchableOpacity onPress={handleBack} style={styles.backPill}>
           <Text style={styles.backPillText}>‹ Home</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>FAMILY ACCESS MANAGEMENT</Text>
@@ -276,9 +288,12 @@ export default function FamilyAccessScreen() {
                       <Text style={styles.codeVal}>{inv.inviteCode}</Text>
                     </View>
                   </View>
+                  <Text style={styles.linkPreview} numberOfLines={2}>
+                    Invite Link: {buildInviteLink(inv)}
+                  </Text>
                   <View style={styles.actionRow}>
                     <TouchableOpacity style={styles.shareBtn} onPress={() => handleShareInvite(inv)}>
-                      <Text style={styles.shareBtnText}>Share Invite Code</Text>
+                      <Text style={styles.shareBtnText}>Share Code & Link</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.revokeBtn} onPress={() => handleRevokePending(inv.id)}>
                       <Text style={styles.revokeBtnText}>Cancel</Text>
@@ -387,8 +402,12 @@ export default function FamilyAccessScreen() {
                   <View style={styles.bigCodeBox}>
                     <Text style={styles.bigCode}>{createdInvite.inviteCode}</Text>
                   </View>
+                  <View style={styles.linkBox}>
+                    <Text style={styles.linkBoxLabel}>DIRECT APP INVITATION LINK</Text>
+                    <Text style={styles.linkBoxUrl} selectable>{buildInviteLink(createdInvite)}</Text>
+                  </View>
                   <TouchableOpacity style={styles.primaryBtn} onPress={() => handleShareInvite(createdInvite)}>
-                    <Text style={styles.primaryBtnText}>Share Code & Instructions</Text>
+                    <Text style={styles.primaryBtnText}>Share Code & Invite Link</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.secondaryBtn, { marginTop: 8 }]}
@@ -529,32 +548,32 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  backPill: { backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
-  backPillText: { fontSize: 12, fontWeight: '800', color: colors.primaryGreen },
+  backPill: { backgroundColor: colors.bgInput, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: colors.border },
+  backPillText: { fontSize: 12, fontWeight: '800', color: colors.primaryGreenBright },
   headerTitle: { fontSize: 12, fontWeight: '900', color: colors.textPrimary, letterSpacing: 1 },
   vehicleBanner: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     borderRadius: 16,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     ...shadows.card,
   },
   vehPlate: { fontSize: 16, fontWeight: '900', color: colors.textPrimary },
   vehSub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  inviteCta: { backgroundColor: colors.primaryGreen, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
-  inviteCtaText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  inviteCta: { backgroundColor: colors.primaryGreen, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, ...shadows.glowGreen },
+  inviteCtaText: { color: '#03120B', fontSize: 12, fontWeight: '900' },
   tabRow: { flexDirection: 'row', gap: 8 },
-  tabBtn: { flex: 1, backgroundColor: '#FFFFFF', paddingVertical: 10, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB' },
-  tabBtnActive: { backgroundColor: colors.primaryGreen, borderColor: colors.primaryGreen },
+  tabBtn: { flex: 1, backgroundColor: colors.bgCard, paddingVertical: 10, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
+  tabBtnActive: { backgroundColor: colors.primaryGreenLight, borderColor: colors.primaryGreenBright },
   tabText: { fontSize: 11, fontWeight: '800', color: colors.textSecondary },
-  tabTextActive: { color: '#FFFFFF' },
+  tabTextActive: { color: colors.primaryGreenBright },
   section: { gap: 10 },
   sectionLabel: { fontSize: 10, fontWeight: '900', color: colors.textMuted, letterSpacing: 1 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     borderRadius: 16,
     padding: 16,
     gap: 10,
@@ -565,27 +584,27 @@ const styles = StyleSheet.create({
   memberTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   memberName: { fontSize: 15, fontWeight: '800', color: colors.textPrimary },
   memberMeta: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
-  relBadge: { backgroundColor: colors.amberLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  relBadge: { backgroundColor: colors.amberLight, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: colors.amberBorder },
   relBadgeText: { fontSize: 11, fontWeight: '800', color: colors.amber },
-  codeBadge: { backgroundColor: colors.primaryGreenLight, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, alignItems: 'center' },
-  codeLabel: { fontSize: 8, fontWeight: '900', color: colors.primaryGreen },
-  codeVal: { fontSize: 14, fontWeight: '900', color: colors.primaryGreenDark, letterSpacing: 2 },
+  codeBadge: { backgroundColor: colors.primaryGreenLight, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.borderStrong },
+  codeLabel: { fontSize: 8, fontWeight: '900', color: colors.primaryGreenBright },
+  codeVal: { fontSize: 14, fontWeight: '900', color: colors.primaryGreenBright, letterSpacing: 2 },
   permChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  permChip: { backgroundColor: colors.primaryGreenLight, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  permChipText: { fontSize: 10, fontWeight: '700', color: colors.primaryGreenDark },
+  permChip: { backgroundColor: colors.primaryGreenLight, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  permChipText: { fontSize: 10, fontWeight: '700', color: colors.primaryGreenBright },
   actionRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
-  editBtn: { flex: 1, backgroundColor: '#F3F4F6', paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  editBtn: { flex: 1, backgroundColor: colors.bgInput, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   editBtnText: { fontSize: 12, fontWeight: '800', color: colors.textPrimary },
-  shareBtn: { flex: 1, backgroundColor: colors.primaryGreenLight, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  shareBtnText: { fontSize: 12, fontWeight: '800', color: colors.primaryGreenDark },
-  revokeBtn: { backgroundColor: colors.crimsonLight, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+  shareBtn: { flex: 1, backgroundColor: colors.primaryGreenLight, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.borderStrong },
+  shareBtnText: { fontSize: 12, fontWeight: '800', color: colors.primaryGreenBright },
+  revokeBtn: { backgroundColor: colors.crimsonLight, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.crimsonBorder },
   revokeBtnText: { fontSize: 12, fontWeight: '800', color: colors.crimson },
-  emptyBox: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border },
+  emptyBox: { backgroundColor: colors.bgCard, borderRadius: 16, padding: 20, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: colors.border },
   emptyTitle: { fontSize: 14, fontWeight: '800', color: colors.textPrimary },
   emptySub: { fontSize: 12, color: colors.textSecondary, textAlign: 'center', lineHeight: 18 },
-  logItem: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, gap: 4, borderWidth: 1, borderColor: colors.border },
+  logItem: { backgroundColor: colors.bgCard, borderRadius: 14, padding: 14, gap: 4, borderWidth: 1, borderColor: colors.border },
   logTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logAction: { fontSize: 12, fontWeight: '900', color: colors.primaryGreen },
+  logAction: { fontSize: 12, fontWeight: '900', color: colors.primaryGreenBright },
   logTime: { fontSize: 10, color: colors.textMuted },
   logActor: { fontSize: 12, fontWeight: '700', color: colors.textPrimary },
   logDetails: { fontSize: 11, color: colors.textSecondary },
@@ -593,28 +612,32 @@ const styles = StyleSheet.create({
   lockedTitle: { fontSize: 18, fontWeight: '900', color: colors.textPrimary },
   lockedSub: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', lineHeight: 20 },
   backBtn: { backgroundColor: colors.primaryGreen, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12 },
-  backBtnText: { color: '#FFFFFF', fontWeight: '800' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '88%' },
+  backBtnText: { color: '#03120B', fontWeight: '900' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: colors.bgCardElevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '88%', borderTopWidth: 1, borderColor: colors.borderStrong },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   modalTitle: { fontSize: 16, fontWeight: '900', color: colors.textPrimary },
   closeX: { fontSize: 18, fontWeight: '800', color: colors.textSecondary, padding: 4 },
   inputLabel: { fontSize: 10, fontWeight: '800', color: colors.textMuted, marginBottom: 6, letterSpacing: 0.7 },
-  input: { backgroundColor: colors.bgInput, borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, marginBottom: 12 },
-  relChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: '#F3F4F6' },
-  relChipActive: { backgroundColor: colors.primaryGreen },
+  input: { backgroundColor: colors.bgInput, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: colors.textPrimary, marginBottom: 12 },
+  relChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: colors.bgInput, borderWidth: 1, borderColor: colors.border },
+  relChipActive: { backgroundColor: colors.primaryGreen, borderColor: colors.primaryGreenBright },
   relChipText: { fontSize: 12, fontWeight: '700', color: colors.textSecondary },
-  relChipTextActive: { color: '#FFFFFF' },
-  permSwitchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  relChipTextActive: { color: '#03120B', fontWeight: '900' },
+  permSwitchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
   permSwitchLabel: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
   permSwitchDesc: { fontSize: 11, color: colors.textSecondary },
-  primaryBtn: { backgroundColor: colors.primaryGreen, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
-  primaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  secondaryBtn: { backgroundColor: '#F3F4F6', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  primaryBtn: { backgroundColor: colors.primaryGreen, borderRadius: 12, paddingVertical: 14, alignItems: 'center', ...shadows.glowGreen },
+  primaryBtnText: { color: '#03120B', fontSize: 14, fontWeight: '900' },
+  secondaryBtn: { backgroundColor: colors.bgInput, borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   secondaryBtnText: { color: colors.textPrimary, fontSize: 13, fontWeight: '700' },
   inviteSuccessBox: { gap: 10, paddingVertical: 10 },
-  inviteSuccessTitle: { fontSize: 18, fontWeight: '900', color: colors.primaryGreen, textAlign: 'center' },
+  inviteSuccessTitle: { fontSize: 18, fontWeight: '900', color: colors.primaryGreenBright, textAlign: 'center' },
   inviteSuccessSub: { fontSize: 12, color: colors.textSecondary, textAlign: 'center' },
-  bigCodeBox: { backgroundColor: colors.primaryGreenLight, borderRadius: 16, paddingVertical: 18, alignItems: 'center', marginVertical: 6 },
-  bigCode: { fontSize: 32, fontWeight: '900', color: colors.primaryGreenDark, letterSpacing: 6 },
+  bigCodeBox: { backgroundColor: colors.primaryGreenLight, borderRadius: 16, paddingVertical: 18, alignItems: 'center', marginVertical: 6, borderWidth: 1, borderColor: colors.borderStrong },
+  bigCode: { fontSize: 32, fontWeight: '900', color: colors.primaryGreenBright, letterSpacing: 6 },
+  linkBox: { backgroundColor: colors.bgInput, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.border, gap: 4 },
+  linkBoxLabel: { fontSize: 9, fontWeight: '900', color: colors.textMuted, letterSpacing: 0.8 },
+  linkBoxUrl: { fontSize: 11, color: colors.primaryGreenBright, fontWeight: '700' },
+  linkPreview: { fontSize: 11, color: colors.primaryGreenBright, fontWeight: '600', backgroundColor: colors.bgInput, padding: 8, borderRadius: 8 },
 });

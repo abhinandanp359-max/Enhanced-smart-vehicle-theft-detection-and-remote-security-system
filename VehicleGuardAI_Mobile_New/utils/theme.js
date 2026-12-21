@@ -1,69 +1,87 @@
-// utils/theme.js
+// utils/theme.js — Luxury Dark Forest-Emerald SaaS Palette
 export const colors = {
-  // Light Backgrounds & Cards
-  bgDeep: '#F4F6F8', // clean light grey/cream background
-  bgApp: '#F4F6F8',  // alias for screen background
-  bgCard: '#FFFFFF', // pure white card background
-  bgCardElevated: '#FFFFFF',
-  bgInput: '#F9FAFB',
-  border: 'rgba(0, 0, 0, 0.06)',
-  borderSubtle: 'rgba(0, 0, 0, 0.06)',
+  // Deep Forest-Obsidian Surfaces
+  bgDeep: '#040B07',
+  bgApp: '#040B07',
+  bgCard: '#0B1A12',
+  bgCardElevated: '#102419',
+  bgInput: '#06120C',
+  border: 'rgba(45, 248, 149, 0.16)',
+  borderSubtle: 'rgba(45, 248, 149, 0.14)',
+  borderStrong: 'rgba(45, 248, 149, 0.38)',
 
   // Brand Emeralds
-  primaryGreen: '#136F48', // deep emerald green
-  primaryGreenDark: '#0F5132',
-  primaryGreenLight: '#E8F5E9', // soft mint pill
-  greenText: '#0F5132',
+  primaryGreen: '#10B981',
+  primaryGreenDark: '#064E3B',
+  primaryGreenBright: '#2DF895',
+  primaryGreenLight: 'rgba(16, 185, 129, 0.16)',
+  greenText: '#2DF895',
 
   // Status Alerts & Accents
-  amber: '#D97706', // warning/standby amber
-  amberLight: '#FEF3C7',
-  crimson: '#DC2626', // alarm active red
-  crimsonLight: '#FEE2E2',
-  cyan: '#059669', // live GPS emerald
-  cyanLight: '#E6F4EA',
+  amber: '#F59E0B',
+  amberLight: 'rgba(245, 158, 11, 0.16)',
+  amberBorder: 'rgba(245, 158, 11, 0.35)',
+  crimson: '#F43F5E',
+  crimsonLight: 'rgba(244, 63, 94, 0.16)',
+  crimsonBorder: 'rgba(244, 63, 94, 0.42)',
+  cyan: '#2DF895',
+  cyanLight: 'rgba(45, 248, 149, 0.14)',
 
-  // Status mappings
-  statusSafe: '#136F48',
-  statusSafeBg: '#E8F5E9',
-  statusSafeBorder: '#A7F3D0',
-  statusWarning: '#D97706',
-  statusWarningBg: '#FEF3C7',
-  statusWarningBorder: '#FDE68A',
-  statusAlert: '#DC2626',
-  statusAlertBg: '#FEE2E2',
-  statusAlertBorder: '#FECACA',
-  statusInfo: '#059669',
-  statusInfoBg: '#E6F4EA',
-  statusInfoBorder: '#A7F3D0',
+  // Status Mappings
+  statusSafe: '#2DF895',
+  statusSafeBg: 'rgba(16, 185, 129, 0.15)',
+  statusSafeBorder: 'rgba(45, 248, 149, 0.35)',
+  statusWarning: '#F59E0B',
+  statusWarningBg: 'rgba(245, 158, 11, 0.15)',
+  statusWarningBorder: 'rgba(245, 158, 11, 0.35)',
+  statusAlert: '#F43F5E',
+  statusAlertBg: 'rgba(244, 63, 94, 0.16)',
+  statusAlertBorder: 'rgba(244, 63, 94, 0.42)',
+  statusInfo: '#34D399',
+  statusInfoBg: 'rgba(16, 185, 129, 0.15)',
+  statusInfoBorder: 'rgba(45, 248, 149, 0.3)',
 
   // Typography
-  textPrimary: '#111827', // dark slate heading
-  textSecondary: '#6B7280', // cool grey
-  textMuted: '#9CA3AF',
+  textPrimary: '#F9FAFB',
+  textSecondary: '#9CA3AF',
+  textMuted: '#6B7280',
   textLight: '#FFFFFF',
 };
 
 export const shadows = {
   card: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    elevation: 6,
   },
   glowSafe: {
-    shadowColor: '#10B981',
+    shadowColor: '#2DF895',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  glowGreen: {
+    shadowColor: '#2DF895',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 5,
   },
   glowAlert: {
-    shadowColor: '#DC2626',
+    shadowColor: '#F43F5E',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  glowCrimson: {
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 6,
   },
 };

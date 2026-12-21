@@ -142,15 +142,17 @@ export default function VehicleSelectorModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.72)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCardElevated,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
     maxHeight: '80%',
+    borderTopWidth: 1,
+    borderColor: colors.borderStrong,
     ...shadows.card,
   },
   header: {
@@ -183,14 +185,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     gap: 10,
   },
   vehItemActive: {
     backgroundColor: colors.primaryGreenLight,
-    borderColor: colors.primaryGreen,
+    borderColor: colors.primaryGreenBright,
   },
   vehPlate: {
     fontSize: 16,
@@ -218,7 +220,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.amber,
   },
   roleText: {
-    color: '#FFFFFF',
+    color: '#03120B',
     fontSize: 9,
     fontWeight: '900',
   },
@@ -232,27 +234,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.primaryGreen,
+    borderColor: colors.primaryGreenBright,
     alignItems: 'center',
     marginTop: 4,
   },
   addTriggerText: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   addBox: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     gap: 10,
   },
   addTitle: {
     fontSize: 11,
     fontWeight: '900',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   errText: {
     fontSize: 12,
@@ -260,9 +262,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -273,7 +275,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 11,
     borderRadius: 10,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
   },
   cancelText: {
@@ -290,7 +294,7 @@ const styles = StyleSheet.create({
   },
   saveText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '900',
+    color: '#03120B',
   },
 });

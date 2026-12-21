@@ -9,6 +9,7 @@ import {
   Image,
   Platform,
   RefreshControl,
+  Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors } from '../utils/theme';
@@ -23,12 +24,16 @@ import SirenControlCard from '../components/SirenControlCard';
 import IncidentItemCard from '../components/IncidentItemCard';
 import EvidenceViewerModal from '../components/EvidenceViewerModal';
 import VehicleSelectorModal from '../components/VehicleSelectorModal';
+import LoginScreen from './login';
+import FamilyAccessScreen from './family';
 import { useVehicleSecurity } from '../hooks/useVehicleSecurity';
 import { getIncidents, acknowledgeIncident, getVehicleImageUrl } from '../utils/api';
 
 export default function HomeDashboardScreen() {
   const router = useRouter();
   const {
+    authReady,
+    isAuthenticated,
     user,
     vehicles,
     activeVehicle,
@@ -37,6 +42,7 @@ export default function HomeDashboardScreen() {
     isOwner,
     selectVehicle,
     refreshSession,
+    logout,
     securityMode,
     alarmActive,
     sirenActive,
@@ -56,13 +62,14 @@ export default function HomeDashboardScreen() {
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [vehicleImgFailed, setVehicleImgFailed] = useState(false);
   const [showVehiclePicker, setShowVehiclePicker] = useState(false);
+  const [showFamilyModal, setShowFamilyModal] = useState(false);
 
   useEffect(() => {
     setVehicleImgFailed(false);
   }, [vehicleProfile?.image]);
 
   const fetchRecentIncidents = async () => {
-    if (!isOwner && permissions?.securityAlerts === false) {
+    if (!isAuthenticated || (!isOwner && permissions?.securityAlerts === false)) {
       setIncidents([]);
       return;
     }
@@ -71,10 +78,19 @@ export default function HomeDashboardScreen() {
   };
 
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchRecentIncidents();
     const interval = setInterval(fetchRecentIncidents, 4000);
     return () => clearInterval(interval);
-  }, [activeVehicleId, isOwner, permissions?.securityAlerts]);
+  }, [isAuthenticated, activeVehicleId, isOwner, permissions?.securityAlerts]);
+
+  if (!authReady) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <LoginScreen />;
+  }
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -101,43 +117,64 @@ export default function HomeDashboardScreen() {
       <View style={styles.headerRow}>
         <View>
           <View style={styles.brandRow}>
-            <VectorIcon name="shield" size={20} color={colors.primaryGreen} />
-            <Text style={styles.brandTitle}>VEHICLEGUARD AI</Text>
+            <VectorIcon name="shield" size={20} color={colors.primaryGreenBright} />
+            <Text style={styles.brandTitle}>
+              VehicleGuard <Text style={{ color: colors.primaryGreenBright }}>AI</Text>
+            </Text>
           </View>
           <Text style={styles.brandSub}>AUTONOMOUS THEFT DEFENSE SYSTEM</Text>
         </View>
 
-        <View style={[styles.connectionBadge, isConnected ? styles.connOnline : styles.connOffline]}>
-          <View style={[styles.connDot, { backgroundColor: isConnected ? colors.statusSafe : colors.statusAlert }]} />
-          <Text style={[styles.connText, { color: isConnected ? colors.primaryGreen : colors.statusAlert }]}>
-            {isConnected ? 'GATEWAY ONLINE' : 'DISCONNECTED'}
-          </Text>
+        <View style={styles.headerActions}>
+          <View style={[styles.connectionBadge, isConnected ? styles.connOnline : styles.connOffline]}>
+            <View style={[styles.connDot, { backgroundColor: isConnected ? colors.statusSafe : colors.statusAlert }]} />
+            <Text style={[styles.connText, { color: isConnected ? colors.primaryGreen : colors.statusAlert }]}>
+              {isConnected ? 'ONLINE' : 'OFFLINE'}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.logoutPill}
+            onPress={() => logout()}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.logoutPillText}>Log Out</Text>
+          </TouchableOpacity>
         </View>
       </View>
 
-      {/* 2. Hero Status */}
-      <View style={styles.heroSection}>
-        <View style={[
-          styles.shieldBadge,
-          alarmActive && { backgroundColor: colors.crimson },
-          securityMode === 'DISARMED' && { backgroundColor: '#6B7280' },
-          securityMode === 'TRUSTED_DRIVER' && { backgroundColor: colors.amber }
-        ]}>
-          <Text style={styles.shieldIcon}>
-            {alarmActive ? '🚨' : securityMode === 'ARMED' ? '✓' : securityMode === 'DISARMED' ? '✕' : '👤'}
-          </Text>
-        </View>
-        <View style={styles.heroTextContainer}>
-          <Text style={styles.heroSubText}>Your vehicle is</Text>
-          <Text style={[
-            styles.heroMainText,
-            alarmActive && { color: colors.crimson },
-            securityMode === 'DISARMED' && { color: '#4B5563' },
-            securityMode === 'TRUSTED_DRIVER' && { color: colors.amber }
+      {/* 2. Luxury Hero Status Card */}
+      <View style={[
+        styles.heroCard,
+        alarmActive && { borderColor: colors.statusAlertBorder, backgroundColor: '#1B0B10' },
+        securityMode === 'TRUSTED_DRIVER' && { borderColor: colors.statusWarningBorder },
+      ]}>
+        <View style={styles.heroLeft}>
+          <View style={[
+            styles.shieldBadge,
+            alarmActive && { backgroundColor: colors.crimson },
+            securityMode === 'DISARMED' && { backgroundColor: '#4B5563' },
+            securityMode === 'TRUSTED_DRIVER' && { backgroundColor: colors.amber }
           ]}>
-            {alarmActive ? 'alarm sounding' : securityMode === 'ARMED' ? 'protected' : securityMode === 'DISARMED' ? 'disarmed' : 'trusted mode'}
-          </Text>
+            <VectorIcon name="shield" size={22} color="#FFFFFF" />
+          </View>
+          <View style={styles.heroTextContainer}>
+            <Text style={styles.heroSubText}>Your Vehicle is</Text>
+            <Text style={[
+              styles.heroMainText,
+              alarmActive && { color: colors.crimson },
+              securityMode === 'DISARMED' && { color: colors.textSecondary },
+              securityMode === 'TRUSTED_DRIVER' && { color: colors.amber }
+            ]}>
+              {alarmActive ? 'Breach Alert!' : securityMode === 'ARMED' ? 'Protected' : securityMode === 'DISARMED' ? 'Disarmed' : 'Trusted Mode'}
+            </Text>
+            <Text style={styles.heroTagline}>Safe • Secure • Always Connected</Text>
+          </View>
         </View>
+        <Image
+          source={vehicleProfile?.image && !vehicleImgFailed ? { uri: getVehicleImageUrl(vehicleProfile.image) } : require('../assets/car_suv.jpg')}
+          style={styles.heroCarPreview}
+          resizeMode="cover"
+        />
       </View>
 
       {/* 3. Vehicle Registration, Owner & Multi-Vehicle Switcher Card */}
@@ -167,20 +204,22 @@ export default function HomeDashboardScreen() {
           <View style={styles.vehicleInfo}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
               <Text style={styles.vehiclePlate}>{activeVehicle?.plate || vehicleProfile?.plate || 'NO VEHICLE'}</Text>
+              <StatusBadge mode={securityMode} alarmActive={alarmActive} size="sm" />
+            </View>
+            <Text style={styles.vehicleName} numberOfLines={1}>
+              {activeVehicle?.name || activeVehicle?.model || vehicleProfile?.name || 'Register or Link Vehicle'}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
+              <Text style={styles.ownerNameSub} numberOfLines={1}>
+                Owner: {activeVehicle?.ownerName || vehicleProfile?.ownerName || user?.name || 'Owner'}
+                {vehicles.length > 1 ? ` • Switch (${vehicles.length})` : isOwner ? ' • Switch / Add' : ''}
+              </Text>
               <View style={[styles.rolePill, isOwner ? styles.rolePillOwner : styles.rolePillFamily]}>
                 <Text style={styles.rolePillText}>
                   {isOwner ? 'OWNER' : (activeVehicle?.relationship || 'FAMILY').toUpperCase()}
                 </Text>
               </View>
             </View>
-            <Text style={styles.vehicleName} numberOfLines={1}>
-              {activeVehicle?.name || activeVehicle?.model || vehicleProfile?.name || 'Register or Link Vehicle'}
-            </Text>
-            <Text style={styles.ownerNameSub} numberOfLines={1}>
-              Owner: {activeVehicle?.ownerName || vehicleProfile?.ownerName || user?.name || 'Owner'}
-              {vehicles.length > 1 ? ` • Switch (${vehicles.length})` : isOwner ? ' • + Add / Switch' : ''}
-            </Text>
-            <StatusBadge mode={securityMode} alarmActive={alarmActive} size="sm" />
           </View>
         </View>
       </TouchableOpacity>
@@ -189,13 +228,16 @@ export default function HomeDashboardScreen() {
       {isOwner && (
         <TouchableOpacity
           style={styles.familyBanner}
-          onPress={() => router.push('/family')}
+          onPress={() => setShowFamilyModal(true)}
           activeOpacity={0.85}
         >
+          <View style={styles.familyIconGlow}>
+            <VectorIcon name="users" size={20} color={colors.primaryGreenBright} />
+          </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.familyBannerTitle}>Family Access Management</Text>
             <Text style={styles.familyBannerSub}>
-              Invite family members, manage permissions & view activity history
+              Manage family members & permissions
             </Text>
           </View>
           <View style={styles.familyBannerBtn}>
@@ -204,35 +246,46 @@ export default function HomeDashboardScreen() {
         </TouchableOpacity>
       )}
 
-      {/* 3. Core Status 4-Tile Grid */}
-      <View style={styles.metricsGrid}>
-        <MetricTile
-          icon="shield"
-          label="DEFENSE MODE"
-          value={alarmActive ? 'BREACH ACTIVE' : securityMode}
-          status={alarmActive ? 'alert' : securityMode === 'ARMED' ? 'safe' : securityMode === 'TRUSTED_DRIVER' ? 'warning' : 'muted'}
-        />
-        <MetricTile
-          icon="map-pin"
-          label="SATELLITE GPS"
-          value={gpsCoords?.lat ? `${gpsCoords.lat.toFixed(4)}, ${gpsCoords.lng.toFixed(4)}` : 'Searching...'}
-          status={gpsCoords?.lat ? 'info' : 'warning'}
-          onPress={() => router.push('/map')}
-        />
-        <MetricTile
-          icon="siren"
-          label="VEHICLE SIREN"
-          value={sirenActive ? 'SOUNDING (110dB)' : 'STANDBY'}
-          status={sirenActive ? 'alert' : 'safe'}
-          onPress={() => router.push('/siren')}
-        />
-        <MetricTile
-          icon="camera"
-          label="CABIN CAM"
-          value={cameraConnected ? `ACTIVE (${cameraFps || 15} FPS)` : 'STANDBY'}
-          status={cameraConnected ? 'safe' : 'warning'}
-          onPress={() => router.push('/camera')}
-        />
+      {/* 3. Security Overview (1x4 Horizontal Row) */}
+      <View style={styles.overviewBlock}>
+        <View style={styles.sectionHeaderInline}>
+          <View style={styles.sectionTitleWithIcon}>
+            <VectorIcon name="shield" size={14} color={colors.primaryGreenBright} />
+            <Text style={styles.sectionHeadingText}>Security Overview</Text>
+          </View>
+          <TouchableOpacity onPress={() => router.push('/evidence')}>
+            <Text style={styles.viewAllText}>View All ›</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.metricsGrid}>
+          <MetricTile
+            icon="shield"
+            label="Defense"
+            value={alarmActive ? 'BREACH' : securityMode === 'TRUSTED_DRIVER' ? 'TRUSTED' : securityMode}
+            status={alarmActive ? 'alert' : securityMode === 'ARMED' ? 'safe' : securityMode === 'TRUSTED_DRIVER' ? 'warning' : 'muted'}
+          />
+          <MetricTile
+            icon="location"
+            label="GPS"
+            value={gpsCoords?.lat ? 'Live' : 'Search'}
+            status={gpsCoords?.lat ? 'info' : 'warning'}
+            onPress={() => router.push('/map')}
+          />
+          <MetricTile
+            icon="siren"
+            label="Siren"
+            value={sirenActive ? 'ACTIVE' : 'Ready'}
+            status={sirenActive ? 'alert' : 'safe'}
+            onPress={() => router.push('/siren')}
+          />
+          <MetricTile
+            icon="camera"
+            label="Cabin Cam"
+            value={cameraConnected ? 'Online' : 'Standby'}
+            status={cameraConnected ? 'safe' : 'warning'}
+            onPress={() => router.push('/camera')}
+          />
+        </View>
       </View>
 
       {/* 4. Security Mode Switcher (Arm / Trusted Driver / Disarm) */}
@@ -363,6 +416,15 @@ export default function HomeDashboardScreen() {
         visible={Boolean(selectedIncident)}
         onClose={() => setSelectedIncident(null)}
       />
+
+      {/* Family Access Management & Activity Audit Modal */}
+      <Modal
+        visible={showFamilyModal}
+        animationType="slide"
+        onRequestClose={() => setShowFamilyModal(false)}
+      >
+        <FamilyAccessScreen onClose={() => setShowFamilyModal(false)} />
+      </Modal>
     </ScrollView>
   );
 }
@@ -432,54 +494,101 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.8,
   },
-  heroSection: {
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 4,
+    gap: 6,
+  },
+  logoutPill: {
+    backgroundColor: colors.crimsonLight,
+    borderColor: colors.statusAlertBorder,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  logoutPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.crimson,
+  },
+  heroCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#071911',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 248, 149, 0.28)',
+    gap: 10,
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  heroLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   shieldBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.primaryGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primaryGreen,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  shieldIcon: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 248, 149, 0.5)',
+    shadowColor: colors.primaryGreenBright,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 4,
   },
   heroTextContainer: {
-    gap: 0,
+    flex: 1,
+    gap: 1,
   },
   heroSubText: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: '#E5E7EB',
   },
   heroMainText: {
-    fontSize: 24,
+    fontSize: 23,
     fontWeight: '900',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
+    letterSpacing: 0.3,
+  },
+  heroTagline: {
+    fontSize: 10,
+    color: colors.textSecondary,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  heroCarPreview: {
+    width: 82,
+    height: 54,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(45, 248, 149, 0.24)',
+    opacity: 0.92,
   },
   vehicleCard: {
     backgroundColor: colors.bgCard,
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderColor: colors.border,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 5,
   },
   vehicleHeader: {
     flexDirection: 'row',
@@ -487,10 +596,12 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   carThumbWrapper: {
-    width: 100,
+    width: 96,
     height: 64,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -518,7 +629,7 @@ const styles = StyleSheet.create({
   },
   ownerNameSub: {
     fontSize: 11,
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     fontWeight: '700',
   },
   rolePill: {
@@ -528,9 +639,13 @@ const styles = StyleSheet.create({
   },
   rolePillOwner: {
     backgroundColor: colors.primaryGreenLight,
+    borderWidth: 1,
+    borderColor: colors.statusSafeBorder,
   },
   rolePillFamily: {
     backgroundColor: colors.amberLight,
+    borderWidth: 1,
+    borderColor: colors.statusWarningBorder,
   },
   rolePillText: {
     fontSize: 9,
@@ -538,19 +653,29 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   familyBanner: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#071A11',
     borderRadius: 16,
-    padding: 14,
+    padding: 13,
     borderWidth: 1,
     borderColor: colors.statusSafeBorder,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
+  familyIconGlow: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(45, 248, 149, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   familyBannerTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: colors.primaryGreenDark,
+    color: colors.textPrimary,
   },
   familyBannerSub: {
     fontSize: 11,
@@ -559,31 +684,48 @@ const styles = StyleSheet.create({
   },
   familyBannerBtn: {
     backgroundColor: colors.primaryGreen,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 10,
   },
   familyBannerBtnText: {
-    color: '#FFFFFF',
+    color: '#03120B',
     fontSize: 12,
+    fontWeight: '900',
+  },
+  overviewBlock: {
+    gap: 10,
+  },
+  sectionHeaderInline: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionTitleWithIcon: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sectionHeadingText: {
+    fontSize: 13,
     fontWeight: '800',
+    color: colors.textPrimary,
   },
   metricsGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
   },
   sectionCard: {
     backgroundColor: colors.bgCard,
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
+    borderColor: colors.border,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 5,
     gap: 12,
   },
   cardHeaderRow: {

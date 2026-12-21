@@ -778,6 +778,19 @@
                   <input type="tel" id="regOwnerPhone" class="form-input" placeholder="e.g. +91 98765 43210" required>
                 </div>
 
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regOwnerUsername">Owner App Username / Email *</label>
+                  <input type="text" id="regOwnerUsername" class="form-input" placeholder="e.g. abhinav2026 or owner@email.com" required autocomplete="off">
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" for="regOwnerPassword">Owner App Password * (min 6 chars)</label>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="password" id="regOwnerPassword" class="form-input" placeholder="Create customer app login password" minlength="6" required autocomplete="new-password" style="flex:1;">
+                    <button type="button" class="btn-secondary" onclick="togglePasswordField('regOwnerPassword', this)" style="padding:10px 12px; font-size:0.78rem; white-space:nowrap;">Show</button>
+                  </div>
+                </div>
+
                 <!-- Vehicle Photograph & Mobile Sync -->
                 <div style="grid-column: 1 / -1; background: rgba(4, 12, 8, 0.72); border: 1px solid var(--vg-border); border-radius: 12px; padding: 18px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
@@ -999,42 +1012,92 @@
         <button type="button" onclick="closeHandoverModal()" class="btn-secondary">Close</button>
       </div>
 
-      <div class="vg-grid-2" style="margin-bottom:0;">
+      <!-- Created Customer App Credentials Banner -->
+      <div id="handoverCredentialsBox" style="background:rgba(16,185,129,0.08); border:1px solid rgba(45,248,149,0.35); border-radius:12px; padding:14px 18px; margin-bottom:18px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;">
+        <div>
+          <div style="font-size:0.74rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.08em; margin-bottom:4px;">CUSTOMER MOBILE APP LOGIN CREDENTIALS</div>
+          <div style="font-size:0.86rem; color:#fff; display:flex; flex-wrap:wrap; gap:14px;">
+            <span>Username / Login: <strong id="handoverCredUser" style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">-</strong></span>
+            <span>Mobile: <strong id="handoverCredPhone" style="color:#fff; font-family:var(--vg-font-mono);">-</strong></span>
+            <span>Password: <strong id="handoverCredPass" style="color:#fbbf24; font-family:var(--vg-font-mono);">-</strong></span>
+          </div>
+        </div>
+        <button type="button" onclick="copyHandoverCredentials(this)" class="btn-secondary" style="padding:7px 12px; font-size:0.78rem;">Copy Credentials</button>
+      </div>
+
+      <div style="max-width:480px; margin:0 auto;">
         <!-- Option 1: Mobile App QR Scanner -->
         <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:14px; padding:22px; text-align:center;">
-          <span class="vg-badge gold" style="margin-bottom:10px;">OPTION 1 &bull; MOBILE PHONE APP</span>
+          <span class="vg-badge gold" style="margin-bottom:10px;">MOBILE PHONE APP</span>
           <h3 style="color:#fff; font-size:1.05rem; margin:0 0 8px;">Scan with Expo Go</h3>
           <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 14px;">
-            Scan this QR code from the customer's phone in Expo Go to pair and control this vehicle remotely.
+            Scan this QR code from the customer's phone in Expo Go to open and sign into the VehicleGuard app.
           </p>
           <div id="handoverQrContainer" style="display:inline-flex; padding:10px; background:#ffffff; border-radius:12px; border:2px solid var(--vg-emerald-bright); margin-bottom:12px;"></div>
           <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
-            <code id="handoverExpoUrl" style="font-size:0.78rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px;">exp://10.223.183.170:8081</code>
+            <code id="handoverExpoUrl" style="font-size:0.78rem; color:var(--vg-emerald-bright); background:rgba(16,185,129,0.1); padding:6px 10px; border-radius:6px;">exp://10.68.174.170:8081</code>
             <button type="button" onclick="copyHandoverUrl('handoverExpoUrl', this)" class="btn-secondary" style="padding:6px 10px; font-size:0.78rem;">Copy</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <!-- Option 2: Open Control System in Website -->
-        <div style="background:rgba(4,12,8,0.85); border:1px solid var(--vg-border); border-radius:14px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; text-align:center;">
+  <!-- ===================================================================
+       REGISTERED OWNER & VEHICLE DETAILS MODAL (CLICK ROW TO INSPECT)
+       =================================================================== -->
+  <div id="ownerDetailsModal" style="display:none; position:fixed; inset:0; z-index:6100; background:rgba(3,8,5,0.92); backdrop-filter:blur(16px); align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <div style="width:100%; max-width:680px; background:var(--vg-surface-solid); border:1px solid var(--vg-border-strong); border-radius:20px; padding:26px; box-shadow:0 30px 80px rgba(0,0,0,0.85);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:16px; margin-bottom:18px;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <img id="detailVehImg" src="/car_suv.jpg" alt="Vehicle" style="width:76px; height:54px; border-radius:10px; object-fit:cover; border:1px solid var(--vg-emerald-bright);">
           <div>
-            <span class="vg-badge live" style="margin-bottom:10px;">OPTION 2 &bull; WEBSITE CONTROL CENTER</span>
-            <h3 style="color:#fff; font-size:1.05rem; margin:0 0 8px;">Open Control System in Website</h3>
-            <p style="font-size:0.84rem; color:var(--vg-text-secondary); margin:0 0 16px;">
-              Control defense modes, 110dB siren, live GPS radar, and theft evidence directly from this web platform.
-            </p>
-            <div style="background:rgba(16,185,129,0.06); border:1px solid var(--vg-border); border-radius:10px; padding:10px 12px; margin-bottom:16px; word-break:break-all;">
-              <div style="font-size:0.72rem; color:var(--vg-text-muted); margin-bottom:4px;">WEBSITE CONTROL LINK</div>
-              <code id="handoverWebUrl" style="font-size:0.76rem; color:var(--vg-emerald-bright);">http://localhost:5000/dealer-dashboard.html?tab=control</code>
-            </div>
+            <span class="vg-badge live" id="detailStatusBadge">ARMED</span>
+            <h2 style="font-size:1.2rem; font-weight:800; color:#fff; margin:6px 0 2px;">
+              <span id="detailPlate">-</span> &bull; <span id="detailModel">-</span>
+            </h2>
+            <div style="font-size:0.8rem; color:var(--vg-text-muted); font-family:var(--vg-font-mono);" id="detailVehId">ID: -</div>
           </div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <button type="button" onclick="openWebsiteControlFromHandover()" class="btn-primary" style="width:100%;">
-              Open Vehicle Control Center &rarr;
-            </button>
-            <button type="button" onclick="copyHandoverUrl('handoverWebUrl', this)" class="btn-secondary" style="width:100%;">
-              Copy Website Link
-            </button>
+        </div>
+        <button type="button" onclick="closeOwnerDetailsModal()" class="btn-secondary">Close</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px;">
+        <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px;">
+          <div style="font-size:0.7rem; color:var(--vg-text-muted);">REGISTERED OWNER</div>
+          <div style="font-size:0.95rem; font-weight:700; color:#fff; margin-top:4px;" id="detailOwnerName">-</div>
+          <div style="font-size:0.82rem; color:var(--vg-emerald-bright); font-family:var(--vg-font-mono); margin-top:2px;" id="detailOwnerPhone">-</div>
+        </div>
+        <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px;">
+          <div style="font-size:0.7rem; color:var(--vg-text-muted);">LOCATION &amp; BIOMETRICS</div>
+          <div style="font-size:0.84rem; font-weight:600; color:#fff; margin-top:4px;" id="detailLocation">-</div>
+          <div style="font-size:0.78rem; color:var(--vg-text-secondary); margin-top:2px;" id="detailBioStatus">-</div>
+        </div>
+        <div style="background:rgba(4,12,8,0.8); border:1px solid var(--vg-border); border-radius:12px; padding:12px; grid-column: 1 / -1;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="font-size:0.7rem; color:var(--vg-emerald-bright); font-weight:800; letter-spacing:0.06em;">MOBILE APP SIGN-IN CREDENTIALS</div>
+            <span id="detailAppAccountBadge" class="vg-badge gold">NOT SET</span>
           </div>
+          <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:8px; font-size:0.86rem;">
+            <div>Username / Login: <strong id="detailUsername" style="color:#fff; font-family:var(--vg-font-mono);">Not set</strong></div>
+            <div>Password: <strong id="detailPassword" style="color:#fbbf24; font-family:var(--vg-font-mono);">Not set</strong></div>
+            <div>Registered: <strong id="detailRegAt" style="color:var(--vg-text-secondary);">-</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Set or Update Owner App Credentials -->
+      <div style="background:rgba(16,185,129,0.06); border:1px solid var(--vg-border); border-radius:14px; padding:16px;">
+        <div style="font-size:0.82rem; font-weight:800; color:#fff; margin-bottom:10px;">Set or Update Owner Mobile App Credentials</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px;">
+          <input type="text" id="detailEditUsername" class="form-input" placeholder="App Username / Email">
+          <input type="text" id="detailEditPassword" class="form-input" placeholder="New App Password (min 6 chars)">
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+          <span id="detailCredSaveStatus" style="font-size:0.8rem; color:var(--vg-emerald-bright);"></span>
+          <button type="button" onclick="saveOwnerAppCredentials()" class="btn-primary" style="padding:9px 16px; font-size:0.84rem;">
+            Save App Login Credentials
+          </button>
         </div>
       </div>
     </div>
@@ -1562,12 +1625,18 @@
         const vehicleNumber = document.getElementById('regVehicleNumber').value.trim();
         const ownerName = document.getElementById('regOwnerName').value.trim();
         const ownerPhone = document.getElementById('regOwnerPhone').value.trim();
+        const ownerUsername = document.getElementById('regOwnerUsername').value.trim();
+        const ownerPassword = document.getElementById('regOwnerPassword').value;
         const vehicleModel = document.getElementById('regVehicleModel').value.trim();
         const dupWarning = document.getElementById('regDuplicateWarning');
         const dupWarningText = document.getElementById('regDuplicateWarningText');
 
-        if (!vehicleNumber || !ownerName || !ownerPhone) {
-          alert('Please fill in Vehicle Number, Owner Name, and Owner Mobile Number.');
+        if (!vehicleNumber || !ownerName || !ownerPhone || !ownerUsername || !ownerPassword) {
+          alert('Please fill in Vehicle Number, Owner Name, Mobile Number, App Username, and Password.');
+          return;
+        }
+        if (ownerPassword.length < 6) {
+          alert('Owner App Password must be at least 6 characters.');
           return;
         }
         if (dupWarning) dupWarning.style.display = 'none';
@@ -1602,6 +1671,9 @@
           vehicleNumber,
           ownerName,
           ownerPhone,
+          ownerUsername,
+          ownerEmail: ownerUsername.includes('@') ? ownerUsername : '',
+          ownerPassword,
           vehicleModel,
           vehicleName: vehicleModel,
           vehicleImage: selectedVehicleImage
@@ -1897,6 +1969,9 @@
         vehicleNumber: currentRegData.vehicleNumber,
         ownerName: currentRegData.ownerName,
         ownerPhone: currentRegData.ownerPhone,
+        ownerUsername: currentRegData.ownerUsername,
+        ownerEmail: currentRegData.ownerEmail || '',
+        ownerPassword: currentRegData.ownerPassword,
         vehicleModel: currentRegData.vehicleModel,
         vehicleName: currentRegData.vehicleName || currentRegData.vehicleModel,
         vehicleImage: currentRegData.vehicleImage || '/car_suv.jpg',
@@ -1935,6 +2010,9 @@
               plate: payload.vehicleNumber,
               model: payload.vehicleModel,
               ownerName: payload.ownerName,
+              ownerPhone: payload.ownerPhone,
+              username: data.ownerCredentials?.username || payload.ownerUsername,
+              password: data.ownerCredentials?.password || payload.ownerPassword,
               vehicleImage: data.profile?.image || payload.vehicleImage || '/car_suv.jpg'
             });
           }
@@ -1973,23 +2051,108 @@
       } catch (e) {}
     }
 
+    let currentFleetList = [];
+    let selectedDetailVehicleId = null;
+
+    function togglePasswordField(inputId, btn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const isHidden = el.type === 'password';
+      el.type = isHidden ? 'text' : 'password';
+      if (btn) btn.textContent = isHidden ? 'Hide' : 'Show';
+    }
+
+    function openOwnerDetailsModal(vehId) {
+      const v = currentFleetList.find(item => item.id === vehId);
+      if (!v) return;
+      selectedDetailVehicleId = v.id;
+
+      document.getElementById('detailVehImg').src = v.vehicleImage || '/car_suv.jpg';
+      document.getElementById('detailPlate').textContent = v.plate || '-';
+      document.getElementById('detailModel').textContent = v.model || 'Standard Vehicle';
+      document.getElementById('detailVehId').textContent = `VEHICLE ID: ${v.id}`;
+      document.getElementById('detailStatusBadge').textContent = v.securityState || 'ARMED';
+      document.getElementById('detailOwnerName').textContent = v.ownerName || '-';
+      document.getElementById('detailOwnerPhone').textContent = v.ownerPhone || '-';
+      document.getElementById('detailLocation').textContent = v.location || 'Live GPS Telemetry';
+      document.getElementById('detailBioStatus').textContent = `Biometrics: ${v.biometricStatus || 'VERIFIED'}`;
+
+      const hasCreds = Boolean(v.hasAppAccount || v.ownerUsername || v.ownerLoginPassword);
+      const badge = document.getElementById('detailAppAccountBadge');
+      if (badge) {
+        badge.textContent = hasCreds ? 'APP LOGIN ACTIVE' : 'PASSWORD NOT SET';
+        badge.className = hasCreds ? 'vg-badge live' : 'vg-badge gold';
+      }
+      document.getElementById('detailUsername').textContent = v.ownerUsername || v.ownerEmail || v.ownerPhone || 'Not set';
+      document.getElementById('detailPassword').textContent = v.ownerLoginPassword || (hasCreds ? 'Configured' : 'Not set yet');
+      document.getElementById('detailRegAt').textContent = v.registeredAt ? new Date(v.registeredAt).toLocaleString() : 'Registered';
+
+      document.getElementById('detailEditUsername').value = v.ownerUsername || v.ownerEmail || '';
+      document.getElementById('detailEditPassword').value = v.ownerLoginPassword || '';
+      document.getElementById('detailCredSaveStatus').textContent = '';
+
+      document.getElementById('ownerDetailsModal').style.display = 'flex';
+    }
+
+    function closeOwnerDetailsModal() {
+      const m = document.getElementById('ownerDetailsModal');
+      if (m) m.style.display = 'none';
+      selectedDetailVehicleId = null;
+    }
+
+    async function saveOwnerAppCredentials() {
+      if (!selectedDetailVehicleId) return;
+      const username = document.getElementById('detailEditUsername').value.trim();
+      const password = document.getElementById('detailEditPassword').value;
+      const statusEl = document.getElementById('detailCredSaveStatus');
+      if (!password || password.length < 6) {
+        alert('Please enter a password with at least 6 characters.');
+        return;
+      }
+      try {
+        if (statusEl) statusEl.textContent = 'Saving to database...';
+        const res = await fetch(`/api/dealer/vehicle/${encodeURIComponent(selectedDetailVehicleId)}/owner-credentials`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data?.error || 'Could not update owner credentials.');
+          if (statusEl) statusEl.textContent = '';
+          return;
+        }
+        document.getElementById('detailUsername').textContent = data.credentials.username || data.credentials.phone;
+        document.getElementById('detailPassword').textContent = data.credentials.password;
+        const badge = document.getElementById('detailAppAccountBadge');
+        if (badge) { badge.textContent = 'APP LOGIN ACTIVE'; badge.className = 'vg-badge live'; }
+        if (statusEl) statusEl.textContent = 'Saved! Owner can now sign into the mobile app.';
+        loadFleetDirectory();
+      } catch (err) {
+        alert('Save error: ' + err.message);
+      }
+    }
+
     function renderFleetTable(list) {
+      currentFleetList = Array.isArray(list) ? list : [];
       const tbody = document.getElementById('registeredFleetTableBody');
       const badge = document.getElementById('registeredCountBadge');
-      if (badge) badge.textContent = `${list.length} ${list.length === 1 ? 'Vehicle' : 'Vehicles'} Active`;
+      if (badge) badge.textContent = `${currentFleetList.length} ${currentFleetList.length === 1 ? 'Vehicle' : 'Vehicles'} Active`;
       if (!tbody) return;
 
-      if (list.length === 0) {
+      if (currentFleetList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--vg-text-muted);">No registered vehicles yet. Use the form above to onboard a vehicle.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = list.map(v => {
+      tbody.innerHTML = currentFleetList.map(v => {
         const stLower = String(v.securityState || 'ARMED').toLowerCase();
         const badgeCls = stLower.includes('alarm') ? 'alarm' : stLower.includes('disarm') ? 'disarmed' : stLower.includes('trusted') ? 'trusted' : 'armed';
         const vehThumb = v.vehicleImage || '/car_suv.jpg';
+        const loginTag = v.ownerUsername ? `App User: ${v.ownerUsername}` : (v.hasAppAccount ? 'App Login Active' : 'Click to Set App Login');
         return `
-          <tr>
+          <tr onclick="openOwnerDetailsModal('${v.id}')" style="cursor:pointer;" title="Click to view full owner & login details">
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
                 <img src="${vehThumb}" style="width:44px; height:30px; border-radius:6px; object-fit:cover; border:1px solid rgba(45,248,149,0.3);" alt="Car">
@@ -2000,12 +2163,18 @@
               </div>
             </td>
             <td>${v.model || 'Standard Vehicle'}</td>
-            <td style="font-weight:600; color:#fff;">${v.ownerName}</td>
+            <td>
+              <div style="font-weight:600; color:#fff;">${v.ownerName}</div>
+              <div style="font-size:0.72rem; color:var(--vg-emerald-bright);">${loginTag}</div>
+            </td>
             <td style="color:var(--vg-emerald-bright); font-family:var(--vg-font-mono);">${v.ownerPhone || '+91 98765 43210'}</td>
             <td><span class="vg-badge live">${v.biometricStatus || 'VERIFIED_KEYHOLDER'}</span></td>
             <td><span class="vg-badge ${badgeCls}">${v.securityState || 'ARMED'}</span></td>
-            <td>
+            <td onclick="event.stopPropagation();">
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="openOwnerDetailsModal('${v.id}')" class="btn-primary" style="padding:6px 10px; font-size:0.76rem; min-height:32px;">
+                  View Details
+                </button>
                 <button type="button" onclick="dealerAction('${v.id}', '${v.immobilized ? 'RESTORE_IGNITION' : 'IMMOBILIZE'}')" class="btn-secondary" style="padding:6px 10px; font-size:0.76rem; min-height:32px;">
                   ${v.immobilized ? 'Restore Ignition' : 'Immobilize'}
                 </button>

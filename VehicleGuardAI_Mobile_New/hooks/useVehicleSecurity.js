@@ -77,7 +77,7 @@ function notifyListeners() {
   for (const listener of listeners) {
     try {
       listener({ ...globalSecurityState });
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -127,45 +127,49 @@ function updateGlobalState(patch) {
 async function ensureBootstrapped() {
   if (bootstrapPromise) return bootstrapPromise;
   bootstrapPromise = (async () => {
-    const stored = await hydrateAuthStorage();
-    if (stored.token && stored.user) {
-      const derived = resolveVehicleDerived(stored.vehicles, stored.activeVehicleId);
-      updateGlobalState({
-        authReady: true,
-        isAuthenticated: true,
-        user: stored.user,
-        vehicles: stored.vehicles || [],
-        ...derived,
-      });
+    try {
+      const stored = await hydrateAuthStorage();
+      if (stored.token && stored.user) {
+        const derived = resolveVehicleDerived(stored.vehicles, stored.activeVehicleId);
+        updateGlobalState({
+          authReady: true,
+          isAuthenticated: true,
+          user: stored.user,
+          vehicles: stored.vehicles || [],
+          ...derived,
+        });
 
-      // Refresh live permissions & vehicles from server silently
-      try {
-        const me = await fetchSessionMe();
-        if (me?.user) {
-          await persistSession({ user: me.user, vehicles: me.vehicles });
-          const freshDerived = resolveVehicleDerived(me.vehicles, stored.activeVehicleId);
-          updateGlobalState({
-            isAuthenticated: true,
-            user: me.user,
-            vehicles: me.vehicles || [],
-            ...freshDerived,
-          });
-          reconnectSocketWithAuth();
-          registerForPushNotificationsAsync().catch(() => {});
+        // Refresh live permissions & vehicles from server silently
+        try {
+          const me = await fetchSessionMe();
+          if (me?.user) {
+            await persistSession({ user: me.user, vehicles: me.vehicles });
+            const freshDerived = resolveVehicleDerived(me.vehicles, stored.activeVehicleId);
+            updateGlobalState({
+              isAuthenticated: true,
+              user: me.user,
+              vehicles: me.vehicles || [],
+              ...freshDerived,
+            });
+            reconnectSocketWithAuth();
+            registerForPushNotificationsAsync().catch(() => { });
+          }
+        } catch (err) {
+          if (err?.response?.status === 401) {
+            await clearStoredSession();
+            updateGlobalState({
+              isAuthenticated: false,
+              user: null,
+              vehicles: [],
+              activeVehicle: null,
+              activeVehicleId: null,
+            });
+          }
         }
-      } catch (err) {
-        if (String(err.message || '').includes('401')) {
-          await clearStoredSession();
-          updateGlobalState({
-            isAuthenticated: false,
-            user: null,
-            vehicles: [],
-            activeVehicle: null,
-            activeVehicleId: null,
-          });
-        }
+      } else {
+        updateGlobalState({ authReady: true, isAuthenticated: false });
       }
-    } else {
+    } catch (e) {
       updateGlobalState({ authReady: true, isAuthenticated: false });
     }
   })();
@@ -207,7 +211,7 @@ export function useVehicleSecurity() {
       ...derived,
     });
     reconnectSocketWithAuth();
-    registerForPushNotificationsAsync().catch(() => {});
+    registerForPushNotificationsAsync().catch(() => { });
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -220,7 +224,7 @@ export function useVehicleSecurity() {
         vehicles,
         ...derived,
       });
-    } catch (e) {}
+    } catch (e) { }
   }, []);
 
   const selectVehicle = useCallback(async (vehicleId) => {
@@ -300,12 +304,12 @@ export function useVehicleSecurity() {
             ...(secData.vehicle ? { activeVehicle: secData.vehicle } : {}),
             gpsCoords: secData.coords
               ? {
-                  ...s.gpsCoords,
-                  ...secData.coords,
-                  lat: parseFloat(secData.coords.lat || secData.coords.latitude || s.gpsCoords.lat),
-                  lng: parseFloat(secData.coords.lng || secData.coords.longitude || s.gpsCoords.lng),
-                  lastUpdated: Date.now(),
-                }
+                ...s.gpsCoords,
+                ...secData.coords,
+                lat: parseFloat(secData.coords.lat || secData.coords.latitude || s.gpsCoords.lat),
+                lng: parseFloat(secData.coords.lng || secData.coords.longitude || s.gpsCoords.lng),
+                lastUpdated: Date.now(),
+              }
               : s.gpsCoords,
           }));
         }
@@ -351,14 +355,14 @@ export function useVehicleSecurity() {
 
       const gps = data.gps
         ? {
-            lat: parseFloat(data.gps.latitude || data.gps.lat || 12.9716),
-            lng: parseFloat(data.gps.longitude || data.gps.lng || 77.5946),
-            speed: data.gps.speed || 0,
-            heading: data.gps.heading || 0,
-            location_name: data.gps.location_name || '',
-            google_maps_url: data.gps.google_maps_url || '',
-            lastUpdated: Date.now(),
-          }
+          lat: parseFloat(data.gps.latitude || data.gps.lat || 12.9716),
+          lng: parseFloat(data.gps.longitude || data.gps.lng || 77.5946),
+          speed: data.gps.speed || 0,
+          heading: data.gps.heading || 0,
+          location_name: data.gps.location_name || '',
+          google_maps_url: data.gps.google_maps_url || '',
+          lastUpdated: Date.now(),
+        }
         : null;
 
       updateGlobalState((s) => ({
@@ -539,7 +543,7 @@ export function useVehicleSecurity() {
                 const parts = [a.road || a.suburb, a.city || a.town || a.village, a.state].filter(Boolean);
                 if (parts.length > 0) locName = parts.join(', ');
               }
-            } catch (e) {}
+            } catch (e) { }
 
             const updatedGps = {
               lat,

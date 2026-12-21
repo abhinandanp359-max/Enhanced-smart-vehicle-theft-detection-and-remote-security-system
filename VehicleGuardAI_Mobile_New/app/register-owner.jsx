@@ -16,9 +16,14 @@ import { colors, shadows } from '../utils/theme';
 import { registerOwner } from '../utils/api';
 import { useVehicleSecurity } from '../hooks/useVehicleSecurity';
 
-export default function RegisterOwnerScreen() {
+export default function RegisterOwnerScreen({ onClose } = {}) {
   const router = useRouter();
   const { applyAuthSession } = useVehicleSecurity();
+
+  const handleBack = () => {
+    if (typeof onClose === 'function') onClose();
+    else router.back();
+  };
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -50,7 +55,8 @@ export default function RegisterOwnerScreen() {
         vehicleModel: vehicleModel.trim(),
       });
       await applyAuthSession(res);
-      router.replace('/');
+      if (typeof onClose === 'function') onClose();
+      else router.replace('/');
     } catch (err) {
       setError(err.message || 'Could not create owner account.');
     } finally {
@@ -61,7 +67,7 @@ export default function RegisterOwnerScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bgApp }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Text style={styles.backText}>‹ Back to Sign In</Text>
         </TouchableOpacity>
 
@@ -168,7 +174,7 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -177,15 +183,15 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryGreen,
+    fontWeight: '800',
+    color: colors.primaryGreenBright,
   },
   card: {
     backgroundColor: colors.bgCard,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     ...shadows.card,
   },
   title: {
@@ -223,7 +229,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.bgInput,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
@@ -233,7 +239,7 @@ const styles = StyleSheet.create({
   },
   sectionDivider: {
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: colors.borderSubtle,
     paddingTop: 14,
     marginTop: 4,
     marginBottom: 10,
@@ -241,7 +247,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 10,
     fontWeight: '900',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     letterSpacing: 1,
   },
   primaryBtn: {
@@ -253,8 +259,8 @@ const styles = StyleSheet.create({
     ...shadows.glowSafe,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: '#03120B',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 });

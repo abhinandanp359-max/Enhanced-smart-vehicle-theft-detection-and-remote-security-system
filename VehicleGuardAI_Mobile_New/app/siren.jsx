@@ -81,7 +81,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   backBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   headerTitle: {
     fontSize: 12,

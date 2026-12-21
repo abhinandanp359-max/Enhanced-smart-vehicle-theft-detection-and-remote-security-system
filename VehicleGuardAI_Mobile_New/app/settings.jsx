@@ -9,10 +9,12 @@ import {
   TouchableOpacity,
   Alert,
   Platform,
+  Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { colors } from '../utils/theme';
 import VectorIcon from '../components/VectorIcon';
+import FamilyAccessScreen from './family';
 import { getBackendUrl, setCustomBackendUrl, getHealth } from '../utils/api';
 import { useVehicleSecurity } from '../hooks/useVehicleSecurity';
 import { playHighPriorityAlarmSound, stopAlarmSound } from '../utils/soundPlayer';
@@ -33,6 +35,7 @@ export default function SettingsScreen() {
   const [testingConn, setTestingConn] = useState(false);
   const [testStatusMsg, setTestStatusMsg] = useState('');
   const [syncingGps, setSyncingGps] = useState(false);
+  const [showFamilyModal, setShowFamilyModal] = useState(false);
 
   const handleSaveGateway = async () => {
     try {
@@ -105,7 +108,7 @@ export default function SettingsScreen() {
         {isOwner && (
           <TouchableOpacity
             style={styles.saveBtn}
-            onPress={() => router.push('/family')}
+            onPress={() => setShowFamilyModal(true)}
             activeOpacity={0.85}
           >
             <Text style={styles.saveBtnText}>Open Family Access & Activity History</Text>
@@ -115,7 +118,7 @@ export default function SettingsScreen() {
           style={[styles.testBtn, { backgroundColor: colors.crimsonLight }]}
           onPress={async () => {
             await logout();
-            router.replace('/login');
+            router.replace('/');
           }}
           activeOpacity={0.85}
         >
@@ -241,6 +244,14 @@ export default function SettingsScreen() {
           3. <Text style={{ fontWeight: '800', color: colors.textPrimary }}>Autonomous Standalone Safety:</Text> If vehicle internet is ever lost, the AI engine and 110dB hardware siren continue to monitor and protect the vehicle locally with zero interruption.
         </Text>
       </View>
+
+      <Modal
+        visible={showFamilyModal}
+        animationType="slide"
+        onRequestClose={() => setShowFamilyModal(false)}
+      >
+        <FamilyAccessScreen onClose={() => setShowFamilyModal(false)} />
+      </Modal>
     </ScrollView>
   );
 }
@@ -266,7 +277,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   backBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -274,7 +287,7 @@ const styles = StyleSheet.create({
   backBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   headerTitle: {
     fontSize: 12,
@@ -325,7 +338,7 @@ const styles = StyleSheet.create({
   },
   rowValueHighlight: {
     fontSize: 12,
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     fontWeight: '800',
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
   },
@@ -383,7 +396,7 @@ const styles = StyleSheet.create({
   syncBtn: {
     backgroundColor: colors.primaryGreenLight,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.statusSafeBorder,
     borderRadius: 12,
     paddingVertical: 11,
     alignItems: 'center',
@@ -405,7 +418,9 @@ const styles = StyleSheet.create({
     color: colors.statusAlert,
   },
   testBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',

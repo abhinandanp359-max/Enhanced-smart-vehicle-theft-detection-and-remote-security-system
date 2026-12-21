@@ -1,5 +1,5 @@
 // app/register-family.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,45 +11,69 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { colors, shadows } from '../utils/theme';
 import { verifyFamilyInvite, registerFamilyMember } from '../utils/api';
 import { useVehicleSecurity } from '../hooks/useVehicleSecurity';
 
-export default function RegisterFamilyScreen() {
+export default function RegisterFamilyScreen({ onClose } = {}) {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const { applyAuthSession } = useVehicleSecurity();
 
-  const [contact, setContact] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
+  const [contact, setContact] = useState(String(params?.contact || ''));
+  const [inviteCode, setInviteCode] = useState(String(params?.code || params?.inviteCode || ''));
   const [verifiedInvite, setVerifiedInvite] = useState(null);
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleVerify = async () => {
-    setError('');
-    if (!contact.trim() || !inviteCode.trim()) {
-      setError('Enter the invited email/phone and the 6-digit invite code.');
+  useEffect(() => {
+    if (params?.contact) setContact(String(params.contact));
+    if (params?.code || params?.inviteCode) setInviteCode(String(params.code || params.inviteCode));
+  }, [params?.contact, params?.code, params?.inviteCode]);
+
+  // Auto-verify invitation live when contact + 6-digit code are typed
+  useEffect(() => {
+    const cleanContact = contact.trim();
+    const cleanCode = inviteCode.trim();
+    if (!cleanContact || cleanCode.length !== 6) {
+      setVerifiedInvite(null);
       return;
     }
-    try {
-      setLoading(true);
-      const res = await verifyFamilyInvite(contact.trim(), inviteCode.trim());
-      setVerifiedInvite(res.invite);
-      setName(res.invite?.name || '');
-    } catch (err) {
-      setError(err.message || 'Verification failed. Check code and email/phone.');
-    } finally {
-      setLoading(false);
-    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await verifyFamilyInvite(cleanContact, cleanCode);
+        if (!cancelled && res?.invite) {
+          setVerifiedInvite(res.invite);
+          if (!name) setName(res.invite.name || '');
+          setError('');
+        }
+      } catch (e) {
+        if (!cancelled) setVerifiedInvite(null);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [contact, inviteCode]);
+
+  const handleBack = () => {
+    if (typeof onClose === 'function') onClose();
+    else router.back();
   };
 
-  const handleComplete = async () => {
+  const handleActivateAndOpen = async () => {
     setError('');
-    if (!password || password.length < 6) {
-      setError('Create a password with at least 6 characters.');
+    if (!contact.trim() || !inviteCode.trim()) {
+      setError('Enter your invited email/phone (username) and 6-digit invite code.');
+      return;
+    }
+    if (password.trim() && password.trim().length < 6) {
+      setError('Custom password must be at least 6 characters (or leave blank to use invite code).');
       return;
     }
     try {
@@ -57,13 +81,14 @@ export default function RegisterFamilyScreen() {
       const res = await registerFamilyMember({
         contact: contact.trim(),
         inviteCode: inviteCode.trim(),
-        password,
+        password: password.trim() || inviteCode.trim(),
         name: name.trim(),
       });
       await applyAuthSession(res);
-      router.replace('/');
+      if (typeof onClose === 'function') onClose();
+      else router.replace('/');
     } catch (err) {
-      setError(err.message || 'Could not complete registration.');
+      setError(err.message || 'Could not verify invitation. Check email/phone and 6-digit code.');
     } finally {
       setLoading(false);
     }
@@ -72,14 +97,14 @@ export default function RegisterFamilyScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bgApp }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity onPress={handleBack} style={styles.backBtn}>
           <Text style={styles.backText}>‹ Back to Sign In</Text>
         </TouchableOpacity>
 
         <View style={styles.card}>
-          <Text style={styles.title}>Family Member Activation</Text>
+          <Text style={styles.title}>Join as Invited Family Member</Text>
           <Text style={styles.sub}>
-            Verify the invitation sent by the vehicle owner and create your own personal login password.
+            Enter your invited Email or Phone as Username and the 6-digit Invitation Code sent by the owner to open the app as a family member.
           </Text>
 
           {Boolean(error) && (
@@ -88,82 +113,63 @@ export default function RegisterFamilyScreen() {
             </View>
           )}
 
-          {!verifiedInvite ? (
-            <>
-              <Text style={styles.label}>INVITED EMAIL OR PHONE *</Text>
-              <TextInput
-                style={styles.input}
-                value={contact}
-                onChangeText={setContact}
-                placeholder="Email or phone invited by owner"
-                placeholderTextColor={colors.textMuted}
-                autoCapitalize="none"
-              />
+          <Text style={styles.label}>USERNAME (INVITED EMAIL OR PHONE) *</Text>
+          <TextInput
+            style={styles.input}
+            value={contact}
+            onChangeText={setContact}
+            placeholder="family@email.com or +91 9876543210"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
 
-              <Text style={styles.label}>6-DIGIT INVITATION CODE *</Text>
-              <TextInput
-                style={[styles.input, { letterSpacing: 4, fontWeight: '800', fontSize: 18 }]}
-                value={inviteCode}
-                onChangeText={setInviteCode}
-                placeholder="123456"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
+          <Text style={styles.label}>GENERATED 6-DIGIT INVITATION CODE *</Text>
+          <TextInput
+            style={[styles.input, { letterSpacing: 4, fontWeight: '800', fontSize: 18 }]}
+            value={inviteCode}
+            onChangeText={setInviteCode}
+            placeholder="123456"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
 
-              <TouchableOpacity
-                style={[styles.primaryBtn, loading && { opacity: 0.7 }]}
-                onPress={handleVerify}
-                disabled={loading}
-              >
-                {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryBtnText}>Verify Invitation</Text>}
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <View style={styles.verifiedBanner}>
-                <Text style={styles.verifiedTitle}>Invitation Verified</Text>
-                <Text style={styles.verifiedDetail}>
-                  Vehicle: {verifiedInvite.vehiclePlate} ({verifiedInvite.vehicleName})
-                </Text>
-                <Text style={styles.verifiedDetail}>
-                  Owner: {verifiedInvite.ownerName} • Relationship: {verifiedInvite.relationship}
-                </Text>
-              </View>
-
-              <Text style={styles.label}>YOUR DISPLAY NAME</Text>
-              <TextInput
-                style={styles.input}
-                value={name}
-                onChangeText={setName}
-                placeholder="Full Name"
-                placeholderTextColor={colors.textMuted}
-              />
-
-              <Text style={styles.label}>CREATE YOUR LOGIN PASSWORD *</Text>
-              <TextInput
-                style={styles.input}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Minimum 6 characters"
-                placeholderTextColor={colors.textMuted}
-                secureTextEntry
-                autoCapitalize="none"
-              />
-
-              <TouchableOpacity
-                style={[styles.primaryBtn, loading && { opacity: 0.7 }]}
-                onPress={handleComplete}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryBtnText}>Activate Account & Enter App</Text>
-                )}
-              </TouchableOpacity>
-            </>
+          {Boolean(verifiedInvite) && (
+            <View style={styles.verifiedBanner}>
+              <Text style={styles.verifiedTitle}>✓ Invitation Verified ({verifiedInvite.relationship})</Text>
+              <Text style={styles.verifiedDetail}>
+                Vehicle: {verifiedInvite.vehiclePlate} ({verifiedInvite.vehicleName})
+              </Text>
+              <Text style={styles.verifiedDetail}>
+                Owner: {verifiedInvite.ownerName}
+              </Text>
+            </View>
           )}
+
+          <Text style={styles.label}>SET YOUR PASSWORD (OPTIONAL — DEFAULTS TO INVITE CODE)</Text>
+          <TextInput
+            style={styles.input}
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Create password (min 6 chars) or leave blank"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry
+            autoCapitalize="none"
+          />
+
+          <TouchableOpacity
+            style={[styles.primaryBtn, loading && { opacity: 0.7 }]}
+            onPress={handleActivateAndOpen}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.primaryBtnText}>Open App as Family Member</Text>
+            )}
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -183,7 +189,7 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     alignSelf: 'flex-start',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCard,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
@@ -192,15 +198,15 @@ const styles = StyleSheet.create({
   },
   backText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryGreen,
+    fontWeight: '800',
+    color: colors.primaryGreenBright,
   },
   card: {
     backgroundColor: colors.bgCard,
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     ...shadows.card,
   },
   title: {
@@ -238,7 +244,7 @@ const styles = StyleSheet.create({
   input: {
     backgroundColor: colors.bgInput,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -252,13 +258,13 @@ const styles = StyleSheet.create({
     borderColor: colors.statusSafeBorder,
     borderRadius: 14,
     padding: 14,
-    marginBottom: 16,
+    marginBottom: 14,
     gap: 4,
   },
   verifiedTitle: {
     fontSize: 13,
     fontWeight: '900',
-    color: colors.primaryGreenDark,
+    color: colors.primaryGreenBright,
   },
   verifiedDetail: {
     fontSize: 12,
@@ -273,8 +279,8 @@ const styles = StyleSheet.create({
     ...shadows.glowSafe,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: '#03120B',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '900',
   },
 });

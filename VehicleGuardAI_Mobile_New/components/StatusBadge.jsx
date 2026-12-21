@@ -10,31 +10,31 @@ export default function StatusBadge({ mode = 'ARMED', alarmActive = false, size 
 
   let config = {
     bg: colors.primaryGreenLight,
-    border: 'rgba(19, 111, 72, 0.15)',
-    color: colors.greenText,
-    text: '🛡️ Protection armed',
+    border: colors.statusSafeBorder,
+    color: colors.primaryGreenBright,
+    text: 'ARMED',
   };
 
   if (isAlarm) {
     config = {
       bg: colors.crimsonLight,
-      border: 'rgba(220, 38, 38, 0.25)',
+      border: colors.statusAlertBorder,
       color: colors.crimson,
-      text: '🚨 Intruder alert!',
+      text: 'INTRUDER ALERT',
     };
   } else if (isTrusted) {
     config = {
       bg: colors.amberLight,
-      border: 'rgba(217, 119, 6, 0.25)',
+      border: colors.statusWarningBorder,
       color: colors.amber,
-      text: '👤 Trusted driver active',
+      text: 'TRUSTED DRIVER',
     };
   } else if (isDisarmed) {
     config = {
-      bg: '#F3F4F6',
-      border: '#E5E7EB',
-      color: '#4B5563',
-      text: '🔓 Protection disarmed',
+      bg: 'rgba(156, 163, 175, 0.14)',
+      border: 'rgba(156, 163, 175, 0.3)',
+      color: colors.textSecondary,
+      text: 'DISARMED',
     };
   }
 

@@ -1,7 +1,7 @@
 // components/IntruderAlarmModal.jsx
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, Linking, Platform } from 'react-native';
-import { colors } from '../utils/theme';
+import { colors, shadows } from '../utils/theme';
 import VectorIcon from './VectorIcon';
 import { getSnapshotUrl } from '../utils/api';
 
@@ -108,7 +108,7 @@ export default function IntruderAlarmModal({
                 onPress={() => {
                   handleSilencePhone();
                   if (onNavigateToMap) onNavigateToMap();
-                  else Linking.openURL(mapsUrl).catch(() => {});
+                  else Linking.openURL(mapsUrl).catch(() => { });
                 }}
                 activeOpacity={0.8}
               >
@@ -139,32 +139,28 @@ export default function IntruderAlarmModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
   },
   alertCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCardElevated,
     borderRadius: 24,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.crimson,
     width: '100%',
     maxWidth: 480,
     padding: 18,
     gap: 12,
-    shadowColor: colors.crimson,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 18,
-    elevation: 10,
+    ...shadows.glowCrimson,
   },
   alertHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.crimsonLight,
+    borderBottomColor: colors.crimsonBorder,
     paddingBottom: 10,
   },
   sirenIconWrapper: {
@@ -191,9 +187,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#0F172A',
+    backgroundColor: '#030805',
     borderWidth: 1,
-    borderColor: 'rgba(220, 38, 38, 0.3)',
+    borderColor: colors.crimsonBorder,
     justifyContent: 'center',
   },
   snapshotImage: {
@@ -227,9 +223,9 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.05)',
+    borderColor: colors.border,
     padding: 10,
     borderRadius: 12,
   },
@@ -259,12 +255,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: colors.primaryGreenLight,
+    borderWidth: 1,
+    borderColor: colors.border,
     padding: 8,
     borderRadius: 10,
   },
   locationText: {
     fontSize: 11,
-    color: colors.greenText,
+    color: colors.primaryGreenBright,
     flex: 1,
     fontWeight: '600',
   },
@@ -273,12 +271,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   silencePhoneBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
+    borderColor: colors.border,
   },
   silencePhoneText: {
     fontSize: 13,
@@ -293,7 +291,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.primaryGreenLight,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     paddingVertical: 10,
     flexDirection: 'row',
@@ -304,13 +302,13 @@ const styles = StyleSheet.create({
   mapBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.greenText,
+    color: colors.primaryGreenBright,
   },
   stopSirenBtn: {
     flex: 1,
     backgroundColor: colors.crimsonLight,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: colors.crimsonBorder,
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',

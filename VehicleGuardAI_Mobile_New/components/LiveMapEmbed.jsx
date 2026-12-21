@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { colors } from '../utils/theme';
+import { colors, shadows } from '../utils/theme';
 import LocationPin from './LocationPin';
 import VectorIcon from './VectorIcon';
 
@@ -90,7 +90,7 @@ export default function LiveMapEmbed({
   onSyncGps,
   syncingGps = false,
 }) {
-  const [mapType, setMapType] = useState('street'); // 'street' | 'satellite'
+  const [mapType, setMapType] = useState('satellite'); // 'street' | 'satellite'
   const [zoom, setZoom] = useState(16);
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
   const [loading, setLoading] = useState(true);
@@ -109,7 +109,11 @@ export default function LiveMapEmbed({
   const onLayout = (e) => {
     const { width, height } = e.nativeEvent.layout;
     if (width > 0 && height > 0) {
-      setContainerSize({ w: width, h: height });
+      setContainerSize((prev) =>
+        Math.abs(prev.w - width) < 1 && Math.abs(prev.h - height) < 1
+          ? prev
+          : { w: width, h: height }
+      );
     }
   };
 
@@ -384,8 +388,8 @@ export default function LiveMapEmbed({
         <View style={styles.hudHeaderRow}>
           <View style={styles.statusPill}>
             <View style={[styles.statusDot, { backgroundColor: alarmActive ? colors.crimson : colors.primaryGreen }]} />
-            <Text style={[styles.statusText, { color: alarmActive ? colors.crimson : colors.primaryGreenDark }]}>
-              {alarmActive ? 'THEFT PERIMETER BREACH' : 'VEHICLE POSITION LOCKED'}
+            <Text style={[styles.statusText, { color: alarmActive ? colors.crimson : colors.primaryGreenBright }]}>
+              {alarmActive ? 'THEFT PERIMETER BREACH' : 'VEHICLE STATUS • ONLINE'}
             </Text>
           </View>
           <Text style={styles.hudCoords}>
@@ -417,8 +421,8 @@ export default function LiveMapEmbed({
           onPress={() => Linking.openURL(mapsUrl).catch(() => {})}
           activeOpacity={0.85}
         >
-          <VectorIcon name="location" size={15} color={colors.primaryGreen} />
-          <Text style={styles.openNavBtnText}>Open in Google Maps Navigation</Text>
+          <VectorIcon name="location" size={15} color={colors.primaryGreenBright} />
+          <Text style={styles.openNavBtnText}>Get Directions</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -431,9 +435,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#E8ECEF',
+    backgroundColor: '#040B07',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -461,12 +465,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     left: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -474,34 +478,30 @@ const styles = StyleSheet.create({
   previewBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: colors.primaryGreenDark,
+    color: colors.primaryGreenBright,
     letterSpacing: 0.6,
   },
   expandPill: {
     position: 'absolute',
     bottom: 8,
     right: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
+    borderColor: colors.borderStrong,
   },
   expandPillText: {
     fontSize: 9,
     fontWeight: '800',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     letterSpacing: 0.8,
   },
   fullContainer: {
     flex: 1,
     position: 'relative',
-    backgroundColor: '#E8ECEF',
+    backgroundColor: '#040B07',
     overflow: 'hidden',
   },
   topControlRow: {
@@ -516,16 +516,12 @@ const styles = StyleSheet.create({
   },
   mapTypeToggle: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     borderRadius: 12,
     padding: 3,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
+    borderColor: colors.borderStrong,
+    ...shadows.card,
   },
   typeBtn: {
     paddingHorizontal: 12,
@@ -541,19 +537,16 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   typeBtnTextActive: {
-    color: '#FFFFFF',
+    color: '#03120B',
+    fontWeight: '900',
   },
   zoomControls: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
+    borderColor: colors.borderStrong,
+    ...shadows.card,
     alignItems: 'center',
   },
   zoomBtn: {
@@ -570,45 +563,37 @@ const styles = StyleSheet.create({
   zoomDivider: {
     width: 1,
     height: 18,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.border,
   },
   syncBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
+    ...shadows.card,
   },
   syncBtnText: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
   },
   panControllerCard: {
     position: 'absolute',
     top: 70,
     right: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    backgroundColor: 'rgba(11, 26, 18, 0.92)',
     borderRadius: 14,
     padding: 4,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     zIndex: 10,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    ...shadows.card,
   },
   panMiddleRow: {
     flexDirection: 'row',
@@ -621,7 +606,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 6,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   panArrowText: {
     fontSize: 11,
@@ -646,18 +633,14 @@ const styles = StyleSheet.create({
     right: 14,
     maxWidth: 500,
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(11, 26, 18, 0.96)',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.borderStrong,
     gap: 10,
     zIndex: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
+    ...shadows.card,
   },
   hudHeaderRow: {
     flexDirection: 'row',
@@ -693,11 +676,11 @@ const styles = StyleSheet.create({
   hudMetricsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: colors.border,
   },
   metricItem: {
     alignItems: 'center',
@@ -712,15 +695,15 @@ const styles = StyleSheet.create({
   metricValue: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
   },
   openNavBtn: {
     backgroundColor: colors.primaryGreenLight,
     borderWidth: 1,
-    borderColor: 'rgba(19, 111, 72, 0.2)',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -728,8 +711,8 @@ const styles = StyleSheet.create({
   },
   openNavBtnText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.primaryGreen,
+    fontWeight: '800',
+    color: colors.primaryGreenBright,
   },
   errorBox: {
     alignItems: 'center',

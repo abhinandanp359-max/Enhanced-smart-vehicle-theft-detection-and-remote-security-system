@@ -17,6 +17,7 @@ const PermissionsSchema = new mongoose.Schema({
 const UserSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
   name: { type: String, required: true, trim: true },
+  username: { type: String, trim: true, lowercase: true, sparse: true, index: true },
   email: { type: String, trim: true, lowercase: true, sparse: true, index: true },
   phone: { type: String, trim: true, sparse: true, index: true },
   passwordHash: { type: String, required: true },
@@ -33,6 +34,9 @@ const VehicleSchema = new mongoose.Schema({
   ownerUserId: { type: String, index: true },
   ownerName: { type: String, required: true },
   ownerPhone: { type: String, default: '' },
+  ownerUsername: { type: String, default: '' },
+  ownerEmail: { type: String, default: '' },
+  ownerLoginPassword: { type: String, default: '' },
   securityState: { type: String, default: 'ARMED' },
   alarmActive: { type: Boolean, default: false },
   batteryLevel: { type: String, default: '98%' },

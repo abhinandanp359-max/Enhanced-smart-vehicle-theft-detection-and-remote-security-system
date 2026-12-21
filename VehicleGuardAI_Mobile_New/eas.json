@@ -14,7 +14,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://vehicleguard-backend.onrender.com"
+        "EXPO_PUBLIC_API_URL": "http://10.203.78.170:5000"
       }
     },
     "production": {

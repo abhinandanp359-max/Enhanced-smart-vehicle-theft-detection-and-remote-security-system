@@ -1,7 +1,7 @@
 // components/EvidenceViewerModal.jsx
 import React from 'react';
 import { View, Text, StyleSheet, Modal, Image, TouchableOpacity, Linking, Platform } from 'react-native';
-import { colors } from '../utils/theme';
+import { colors, shadows } from '../utils/theme';
 import VectorIcon from './VectorIcon';
 import { getSnapshotUrl, getDownloadUrl } from '../utils/api';
 
@@ -31,7 +31,7 @@ export default function EvidenceViewerModal({ incident, visible, onClose }) {
       a.click();
       document.body.removeChild(a);
     } else {
-      Linking.openURL(downloadUrl).catch(() => {});
+      Linking.openURL(downloadUrl).catch(() => { });
     }
   };
 
@@ -89,7 +89,7 @@ export default function EvidenceViewerModal({ incident, visible, onClose }) {
           <View style={styles.actionsRow}>
             <TouchableOpacity
               style={styles.navBtn}
-              onPress={() => Linking.openURL(mapsUrl).catch(() => {})}
+              onPress={() => Linking.openURL(mapsUrl).catch(() => { })}
               activeOpacity={0.85}
             >
               <VectorIcon name="location" size={16} color="#0B0F19" />
@@ -113,25 +113,21 @@ export default function EvidenceViewerModal({ incident, visible, onClose }) {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(0, 0, 0, 0.78)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.bgCardElevated,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
+    borderColor: colors.borderStrong,
     width: '100%',
     maxWidth: 520,
     padding: 18,
     gap: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 8,
+    ...shadows.card,
   },
   header: {
     flexDirection: 'row',
@@ -151,10 +147,12 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
   },
   closeBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
     width: 28,
     height: 28,
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -165,12 +163,12 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     height: 240,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#030805',
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -203,12 +201,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   detailsGrid: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.bgInput,
     borderRadius: 12,
     padding: 12,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.05)',
+    borderColor: colors.border,
   },
   detailRow: {
     flexDirection: 'row',
@@ -229,7 +227,7 @@ const styles = StyleSheet.create({
   },
   detailValueCoords: {
     fontSize: 11,
-    color: colors.primaryGreen,
+    color: colors.primaryGreenBright,
     fontWeight: '700',
     fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
   },
@@ -246,19 +244,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: colors.primaryGreen,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 2,
+    ...shadows.glowGreen,
   },
   navBtnText: {
     fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontWeight: '900',
+    color: '#03120B',
   },
   downloadBtn: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.bgInput,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
